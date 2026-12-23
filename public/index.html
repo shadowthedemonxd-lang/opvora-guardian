@@ -1,19 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>OPVORA</title>
   <meta name="description" content="OPVORA reads security alerts, links and messages like an analyst would, then tells you how serious each one is and what to do first.">
-  <meta name="theme-color" content="#D4E35A" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0E1611" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#17271D">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/styles.css">
-  <script>try { const t = localStorage.getItem('opvora-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (localStorage.getItem('opvora-lang') === 'es') document.documentElement.lang = 'es-MX'; } catch {}</script>
+  <script>try { const t = localStorage.getItem('opvora-theme'); if (t === 'light') document.documentElement.dataset.theme = t; else if (t === 'system') delete document.documentElement.dataset.theme; if (localStorage.getItem('opvora-lang') === 'es') document.documentElement.lang = 'es-MX'; } catch {}</script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script defer src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
@@ -40,7 +39,7 @@
         <button type="button" data-lang-set="en" aria-pressed="true" lang="en">EN</button><button type="button" data-lang-set="es" aria-pressed="false" lang="es">ES</button>
       </div>
       <div class="seg seg--theme" role="radiogroup" aria-label="Color theme" data-i18n-attr="aria-label:theme.label">
-        <button type="button" role="radio" data-theme-set="system" aria-checked="true" aria-label="Auto" data-i18n-attr="aria-label:theme.auto" title="Auto"><svg aria-hidden="true"><use href="/icons.svg#i-auto"/></svg></button><button type="button" role="radio" data-theme-set="light" aria-checked="false" aria-label="Light" data-i18n-attr="aria-label:theme.light" title="Light"><svg aria-hidden="true"><use href="/icons.svg#i-sun"/></svg></button><button type="button" role="radio" data-theme-set="dark" aria-checked="false" aria-label="Dark" data-i18n-attr="aria-label:theme.dark" title="Dark"><svg aria-hidden="true"><use href="/icons.svg#i-moon"/></svg></button>
+        <button type="button" role="radio" data-theme-set="system" aria-checked="false" aria-label="Auto" data-i18n-attr="aria-label:theme.auto" title="Auto"><svg aria-hidden="true"><use href="/icons.svg#i-auto"/></svg></button><button type="button" role="radio" data-theme-set="light" aria-checked="false" aria-label="Light" data-i18n-attr="aria-label:theme.light" title="Light"><svg aria-hidden="true"><use href="/icons.svg#i-sun"/></svg></button><button type="button" role="radio" data-theme-set="dark" aria-checked="true" aria-label="Dark" data-i18n-attr="aria-label:theme.dark" title="Dark"><svg aria-hidden="true"><use href="/icons.svg#i-moon"/></svg></button>
       </div>
       <div class="seg seg--cycle"><button type="button" id="theme-cycle"><svg aria-hidden="true"><use href="/icons.svg#i-auto"/></svg></button></div>
       <button class="btn btn--line btn--sm btn--icon nav__ask" id="chat-open" type="button" aria-controls="chat" aria-expanded="false" title="Ask OPVORA" data-i18n-attr="title:nav.ask"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span class="sr-only" data-i18n="nav.ask">Ask OPVORA</span></button>
@@ -70,7 +69,7 @@
               <input id="identify-input" type="text" autocomplete="off" spellcheck="false" maxlength="4000" placeholder="https://… or the message text" data-i18n-attr="placeholder:hero.placeholder">
               <button class="btn btn--ink" type="submit"><span data-i18n="hero.submit">Identify</span><svg aria-hidden="true"><use href="/icons.svg#i-arrow"/></svg></button>
             </div>
-            <p class="identify__note"><svg aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span data-i18n="hero.note">Nothing is stored. Never paste passwords.</span></p>
+            <p class="identify__note"><svg aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span data-i18n="hero.note">Our servers keep nothing. Never paste passwords.</span></p>
           </form>
           <div class="cover__next">
             <a class="btn btn--ink" href="/app/"><span data-i18n="hero.start">Get started</span><svg aria-hidden="true"><use href="/icons.svg#i-arrow"/></svg></a>

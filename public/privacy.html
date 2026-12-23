@@ -1,19 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy · OPVORA</title>
   <meta name="description" content="What OPVORA does with the links and messages you check: what is sent, what is kept on your device, and what is never stored.">
-  <meta name="theme-color" content="#D4E35A" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#17271D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#17271D">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/pages.css">
-  <script>try { const t = localStorage.getItem('opvora-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (localStorage.getItem('opvora-lang') === 'es') document.documentElement.lang = 'es-MX'; } catch {}</script>
+  <script>try { const t = localStorage.getItem('opvora-theme'); if (t === 'light') document.documentElement.dataset.theme = t; else if (t === 'system') delete document.documentElement.dataset.theme; if (localStorage.getItem('opvora-lang') === 'es') document.documentElement.lang = 'es-MX'; } catch {}</script>
   <script type="module" src="/page.js"></script>
 </head>
 <body>
@@ -23,7 +22,7 @@
       <a class="brand" href="/" aria-label="OPVORA"><span class="brand__tile"><svg class="brand__mark" aria-hidden="true"><use href="/icons.svg#i-logo"/></svg></span><span class="brand__word">OPVORA</span></a>
       <span class="beta" data-version>beta · v0.1.0</span>
       <div class="seg seg--lang" role="group" aria-label="Language / Idioma"><button type="button" data-lang-set="en" aria-pressed="true" lang="en">EN</button><button type="button" data-lang-set="es" aria-pressed="false" lang="es">ES</button></div>
-      <div class="seg seg--theme" role="radiogroup" aria-label="Color theme" data-i18n-attr="aria-label:theme.label"><button type="button" role="radio" data-theme-set="system" aria-checked="true" aria-label="Auto" data-i18n-attr="aria-label:theme.auto" title="Auto"><svg aria-hidden="true"><use href="/icons.svg#i-auto"/></svg></button><button type="button" role="radio" data-theme-set="light" aria-checked="false" aria-label="Light" data-i18n-attr="aria-label:theme.light" title="Light"><svg aria-hidden="true"><use href="/icons.svg#i-sun"/></svg></button><button type="button" role="radio" data-theme-set="dark" aria-checked="false" aria-label="Dark" data-i18n-attr="aria-label:theme.dark" title="Dark"><svg aria-hidden="true"><use href="/icons.svg#i-moon"/></svg></button></div>
+      <div class="seg seg--theme" role="radiogroup" aria-label="Color theme" data-i18n-attr="aria-label:theme.label"><button type="button" role="radio" data-theme-set="system" aria-checked="false" aria-label="Auto" data-i18n-attr="aria-label:theme.auto" title="Auto"><svg aria-hidden="true"><use href="/icons.svg#i-auto"/></svg></button><button type="button" role="radio" data-theme-set="light" aria-checked="false" aria-label="Light" data-i18n-attr="aria-label:theme.light" title="Light"><svg aria-hidden="true"><use href="/icons.svg#i-sun"/></svg></button><button type="button" role="radio" data-theme-set="dark" aria-checked="true" aria-label="Dark" data-i18n-attr="aria-label:theme.dark" title="Dark"><svg aria-hidden="true"><use href="/icons.svg#i-moon"/></svg></button></div>
       <div class="seg seg--cycle"><button type="button" id="theme-cycle"><svg aria-hidden="true"><use href="/icons.svg#i-auto"/></svg></button></div>
       <a class="btn btn--ink btn--sm pghead__open" href="/app/" aria-label="Open the app" data-i18n-attr="aria-label:pg.open"><span data-i18n="pg.open">Open the app</span><svg aria-hidden="true"><use href="/icons.svg#i-arrow"/></svg></a>
     </div>
@@ -48,7 +47,7 @@
 
       <h2>What stays on your device</h2>
       <ul>
-        <li>Your language and theme.</li>
+        <li>Your language, theme and text size.</li>
         <li>In the app, your history of checks while History is on (it is on by default). It holds what you pasted and its verdict, and it never leaves your browser.</li>
         <li>You can turn History off, clear it, or reset everything in the app's <a href="/app/#/settings">Settings</a>. Clearing your browser's data for this site removes it too.</li>
       </ul>
@@ -88,7 +87,7 @@
 
       <h2>Lo que se queda en tu dispositivo</h2>
       <ul>
-        <li>Tu idioma y tu tema.</li>
+        <li>Tu idioma, tu tema y tu tamaño de letra.</li>
         <li>En la app, tu historial de revisiones mientras el Historial esté activado (viene activado). Guarda lo que pegaste y su veredicto, y nunca sale de tu navegador.</li>
         <li>Puedes apagar el Historial, borrarlo o restablecer todo en los <a href="/app/#/settings">Ajustes</a> de la app. Borrar los datos de este sitio en tu navegador también lo elimina.</li>
       </ul>

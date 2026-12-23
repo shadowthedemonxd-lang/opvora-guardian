@@ -9,7 +9,7 @@ const ES_STATIC = {
   'hero.placeholder': 'https://… o el texto del mensaje',
   'hero.submit': 'Identificar',
   'hero.demo': 'Ver la consola en vivo',
-  'hero.note': 'No se guarda nada. Nunca pegues contraseñas.',
+  'hero.note': 'Nuestros servidores no guardan nada. Nunca pegues contraseñas.',
   'plate.cap': 'Lámina I · Mensaje de amenaza',
   'plate.from': 'Número desconocido',
   'plate.msg': '<mark class="mk" data-n="1">Sé dónde vives&#8288;<i class="pin" aria-hidden="true">1</i></mark>. Mándame <mark class="mk" data-n="2">tu dirección y una foto de tu INE&#8288;<i class="pin" aria-hidden="true">2</i></mark> <mark class="mk" data-n="3">antes de esta noche&#8288;<i class="pin" aria-hidden="true">3</i></mark> o te vas a arrepentir.',

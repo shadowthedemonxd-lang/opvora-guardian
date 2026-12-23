@@ -1,37 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Check · OPVORA</title>
-  <meta name="description" content="Check a link or a message before you trust it. OPVORA rates how serious it is, explains why and tells you what to do first.">
-  <meta name="theme-color" content="#1C3B2C">
+  <title>Guardian · OPVORA</title>
+  <meta name="description" content="OPVORA Guardian watches for unusual activity, stops it and asks you first. Try the demo with a pretend bank, or check a message or a link.">
+  <meta name="theme-color" content="#0A110D">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/app/app.css">
-  <script>try { const t = localStorage.getItem('opvora-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (localStorage.getItem('opvora-lang') === 'es') document.documentElement.lang = 'es-MX'; } catch {}</script>
+  <script>try { const d = document.documentElement, t = localStorage.getItem('opvora-theme'), s = localStorage.getItem('opvora-text'); if (t === 'light') d.dataset.theme = t; else if (t === 'system') delete d.dataset.theme; if (s === 'l' || s === 'xl') d.dataset.size = s; if (localStorage.getItem('opvora-lang') === 'es') d.lang = 'es-MX'; } catch {}</script>
   <script type="module" src="/app/main.js"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="app.skip">Skip to content</a>
 
+  <!-- The far layer: the Guardian's world fills the screen, everything else floats in front of it -->
+  <div class="world" id="world" aria-hidden="true"><svg class="stage__flat"><use href="/icons.svg#i-logo"/></svg><div class="world__veil" id="veil"></div></div>
+
   <div class="shell">
     <div class="side">
-      <div class="side__top">
-        <a class="brand" href="/" aria-label="OPVORA, back to the home page" data-i18n-attr="aria-label:app.homeLabel">
-          <span class="brand__tile"><svg class="brand__mark" aria-hidden="true"><use href="/icons.svg#i-logo"/></svg></span>
-          <span class="brand__word">OPVORA</span>
-        </a>
-        <span class="beta" data-version>beta · v0.1.0</span>
-      </div>
+      <a class="brand" href="#/home" aria-label="OPVORA, start" data-i18n-attr="aria-label:app.homeLabel">
+        <span class="brand__tile"><svg class="brand__mark" aria-hidden="true"><use href="/icons.svg#i-logo"/></svg></span>
+        <span class="brand__word">OPVORA</span>
+      </a>
+      <span class="beta" data-version>beta · v0.1.0</span>
       <nav class="appnav" aria-label="App" data-i18n-attr="aria-label:app.navLabel">
+        <a href="#/home" data-route="home"><svg aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span data-i18n="app.nav.home">Guardian</span></a>
         <a href="#/check" data-route="check"><svg aria-hidden="true"><use href="/icons.svg#i-search"/></svg><span data-i18n="app.nav.check">Check</span></a>
-        <a href="#/history" data-route="history"><svg aria-hidden="true"><use href="/icons.svg#i-history"/></svg><span data-i18n="app.nav.history">History</span><b class="appnav__count" id="hist-count" hidden></b></a>
-        <a href="#/assistant" data-route="assistant"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span data-i18n="app.nav.assistant">Assistant</span></a>
-        <a href="#/help" data-route="help"><svg aria-hidden="true"><use href="/icons.svg#i-aid"/></svg><span data-i18n="app.nav.help">First aid</span></a>
+        <a href="#/assistant" data-route="assistant"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span data-i18n="app.nav.ask">Ask</span></a>
+        <a href="#/help" data-route="help"><svg aria-hidden="true"><use href="/icons.svg#i-aid"/></svg><span data-i18n="app.nav.help">Help</span></a>
         <a href="#/settings" data-route="settings"><svg aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg><span data-i18n="app.nav.settings">Settings</span></a>
       </nav>
       <div class="side__foot">
@@ -40,171 +41,209 @@
       </div>
     </div>
 
-    <main class="main" id="main" tabindex="-1">
-      <!-- Check -->
-      <section class="view" data-view="check" aria-labelledby="check-title">
-        <header class="view__head">
-          <h1 id="check-title" tabindex="-1" data-i18n="app.check.title">Check a link or a message</h1>
-          <p data-i18n="app.check.lede">Paste what you received. The rule engine checks it first, then the AI analyst tells you how serious it is and what to do.</p>
-        </header>
-
-        <div class="welcome" id="welcome" hidden>
-          <span class="welcome__mark" aria-hidden="true"><svg><use href="/icons.svg#i-logo"/></svg></span>
-          <div class="welcome__text">
-            <h2 data-i18n="app.welcome.title">Welcome to the OPVORA beta</h2>
-            <p data-i18n="app.welcome.body">Checks and the assistant are live. Your history stays in this browser. Connecting your accounts, browser and PC comes in later betas.</p>
-          </div>
-          <button class="btn btn--ink btn--sm" id="welcome-ok" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-check"/></svg><span data-i18n="app.welcome.ok">Got it</span></button>
+  <main id="main" tabindex="-1">
+    <!-- Home: the Guardian at work (pretend bank) -->
+    <section class="view" data-view="home" aria-labelledby="g-title">
+      <div class="stage stage--home">
+        <div class="stage__in" data-depth="7">
+          <p class="pill"><span class="dot" aria-hidden="true"></span><span data-i18n="g.demo">Demo with a pretend bank</span></p>
+          <h1 id="g-title" tabindex="-1"></h1>
+          <p class="lead" id="g-sub"></p>
+          <button class="btn btn--glass" id="g-reset" type="button" hidden></button>
+          <button class="go" id="g-cardon" type="button" hidden><span class="go__label" data-i18n="g.cardOn">Turn the card back on</span><span class="go__ic"><svg aria-hidden="true"><use href="/icons.svg#i-card"/></svg></span></button>
         </div>
-
-        <div class="check">
-          <form class="panel check__form" id="check-form">
-            <div class="tabs" role="tablist" aria-label="What are you checking?" data-i18n-attr="aria-label:app.check.kind">
-              <button type="button" role="tab" class="tab" aria-selected="true" data-kind="url"><svg aria-hidden="true"><use href="/icons.svg#i-link"/></svg><span data-i18n="scan.link">Link</span></button>
-              <button type="button" role="tab" class="tab" aria-selected="false" data-kind="message"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span data-i18n="scan.message">Message</span></button>
-            </div>
-            <label class="sr-only" for="check-input" data-i18n="scan.inputLabel">Link or message to analyze</label>
-            <textarea id="check-input" rows="7" maxlength="4000" required></textarea>
-            <p class="readout" id="check-readout"></p>
-            <details class="tryex">
-              <summary><span data-i18n="scan.try">Try an example</span></summary>
-              <div class="examples" id="check-examples"></div>
-            </details>
-            <button class="btn btn--ink btn--block" type="submit" id="check-btn"><svg aria-hidden="true"><use href="/icons.svg#i-search"/></svg><span data-i18n="scan.submit">Analyze</span></button>
-            <p class="check__note" id="check-note"></p>
-          </form>
-          <div class="panel check__result" id="check-result" aria-live="polite"></div>
-        </div>
-
-        <section class="coverage" aria-labelledby="cov-title">
-          <h2 id="cov-title" data-i18n="app.cov.title">What this beta covers</h2>
-          <ul class="coverage__list">
-            <li><span class="cov__icon" aria-hidden="true"><svg><use href="/icons.svg#i-search"/></svg></span><div><h3 data-i18n="app.cov.check">Links and messages</h3><p data-i18n="app.cov.checkBody">Paste anything you received. A rule engine and an AI analyst judge it together.</p></div><span class="tag tag--live" data-i18n="app.cov.live">Live</span></li>
-            <li><span class="cov__icon" aria-hidden="true"><svg><use href="/icons.svg#i-msg"/></svg></span><div><h3 data-i18n="app.nav.assistant">Assistant</h3><p data-i18n="app.cov.asstBody">Plain answers about a check, a worry, or how to lock down an account.</p></div><span class="tag tag--live" data-i18n="app.cov.live">Live</span></li>
-            <li><span class="cov__icon" aria-hidden="true"><svg><use href="/icons.svg#i-globe"/></svg></span><div><h3 data-i18n="area.browsing">Browsing</h3><p data-i18n="app.cov.browsingBody">A browser extension that warns you on the page itself.</p></div><span class="tag tag--plan" data-i18n="app.cov.planned">Planned</span></li>
-            <li><span class="cov__icon" aria-hidden="true"><svg><use href="/icons.svg#i-device"/></svg></span><div><h3 data-i18n="area.device">PC security</h3><p data-i18n="app.cov.deviceBody">A Windows agent that reads your PC's security logs.</p></div><span class="tag tag--plan" data-i18n="app.cov.planned">Planned</span></li>
-            <li><span class="cov__icon" aria-hidden="true"><svg><use href="/icons.svg#i-accounts"/></svg></span><div><h3 data-i18n="area.accounts">Accounts</h3><p data-i18n="app.cov.accountsBody">Read-only connections you approve, to spot strange sign-ins and hidden forwarding rules.</p></div><span class="tag tag--plan" data-i18n="app.cov.planned">Planned</span></li>
-          </ul>
+      </div>
+      <div class="deck">
+        <section class="purse" aria-labelledby="purse-title" data-depth="24">
+          <h2 class="sr-only" id="purse-title" data-i18n="g.card">Your pretend card</h2>
+          <div class="tilt" id="g-card" data-tilt><div class="bankcard">
+            <span class="bankcard__face" aria-hidden="true"></span>
+            <div class="bankcard__top"><b data-i18n="g.bank">Pretend Bank</b><span class="bankcard__chip" aria-hidden="true"></span></div>
+            <p class="bankcard__bal"><small data-i18n="g.balance">Balance</small><span id="g-balance"></span></p>
+            <div class="bankcard__foot"><span class="mono">•••• 4821</span><span id="g-cardstate"></span></div>
+          </div></div>
         </section>
-      </section>
-
-      <!-- History -->
-      <section class="view" data-view="history" aria-labelledby="hist-title" hidden>
-        <header class="view__head view__head--row">
-          <div class="view__text">
-            <h1 id="hist-title" tabindex="-1" data-i18n="app.hist.title">History</h1>
-            <p data-i18n="app.hist.lede">Your past checks. They are kept only in this browser; OPVORA's servers keep nothing.</p>
-          </div>
-          <button class="btn btn--line btn--sm" id="hist-clear" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-trash"/></svg><span></span></button>
-        </header>
-        <div class="hist" id="hist">
-          <div class="panel hist__panel"><ol class="hist__list" id="hist-list"></ol></div>
-          <div class="panel hist__detail" id="hist-detail" aria-live="polite"></div>
+        <section class="try" aria-labelledby="try-title">
+          <h2 class="sr-only" id="try-title" data-i18n="g.try">See it work</h2>
+          <div class="tiles" id="g-try" data-depth="13"></div>
+        </section>
+        <section class="panel feed" aria-labelledby="feed-title">
+          <div class="panel__head"><h2 id="feed-title" data-i18n="g.feed">Live activity</h2><span class="readout" id="g-count"></span></div>
+          <ol class="feed__list" id="g-feed"></ol>
+        </section>
+        <div class="aside">
+          <section class="panel trust" aria-labelledby="trust-title">
+            <h2 id="trust-title" data-i18n="g.trust">People you trust</h2>
+            <p class="panel__note" data-i18n="g.trustBody">They can sign in from far away. Anyone else gets stopped.</p>
+            <ul class="trust__list" id="g-trust"></ul>
+          </section>
+          <p class="fine" data-i18n="g.soon">Nothing here is real money. Your real bank is not connected yet: that is the next step.</p>
         </div>
-        <div class="panel hist__empty" id="hist-empty" hidden></div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Assistant -->
-      <section class="view view--assistant" data-view="assistant" aria-labelledby="asst-title" hidden>
-        <header class="view__head view__head--row">
-          <div class="view__text">
-            <h1 id="asst-title" tabindex="-1" data-i18n="app.asst.title">Assistant</h1>
-            <p data-i18n="app.asst.lede">Ask about a check, a message that worries you, or how to lock down an account. It can read your recent checks in this browser.</p>
-          </div>
-          <button class="btn btn--line btn--sm" id="asst-clear" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-reset"/></svg><span data-i18n="chat.clear">New conversation</span></button>
-        </header>
-        <div class="panel convo">
+    <!-- Check: paste, or write -->
+    <section class="view" data-view="check" aria-labelledby="check-title" hidden>
+      <div class="stage stage--check" id="check-stage">
+        <div class="stage__in" id="home" data-depth="7">
+          <h1 id="check-title" tabindex="-1">Is it a scam? Let’s check.</h1>
+          <p class="lead" data-i18n="home.lede">Copy the message or link you received. Then tap the big button.</p>
+          <button class="go go--xl" id="paste-btn" type="button"><span class="go__label" data-i18n="home.paste">Paste and check</span><span class="go__ic"><svg aria-hidden="true"><use href="/icons.svg#i-paste"/></svg></span></button>
+          <p class="notice" id="notice" role="status" hidden></p>
+        </div>
+        <div class="stage__in busy" id="busy" hidden>
+          <p class="busy__say" id="busy-say" role="status"></p>
+          <p class="busy__quote" id="busy-quote"></p>
+          <button class="btn btn--glass" id="busy-cancel" type="button" data-i18n="home.cancel">Cancel</button>
+        </div>
+      </div>
+      <div class="deck deck--check" id="home-more">
+        <form class="panel write" id="check-form">
+          <label for="check-input" data-i18n="home.label">Or write it here</label>
+          <textarea id="check-input" rows="3" maxlength="4000" autocomplete="off" placeholder="The message, or a link like www…" data-i18n-attr="placeholder:home.placeholder"></textarea>
+          <p class="readout" id="check-readout"></p>
+          <button class="btn btn--lichen btn--big btn--block" type="submit" id="check-btn" hidden><span data-i18n="home.check">Check it</span><svg aria-hidden="true"><use href="/icons.svg#i-arrow"/></svg></button>
+          <p class="panel__note" id="check-note"></p>
+        </form>
+        <div class="panel aids">
+          <details class="aid">
+            <summary><span data-i18n="home.how">How do I copy a message?</span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></summary>
+            <ol class="steps steps--sm">
+              <li data-i18n="home.how1">Press and hold your finger on the message.</li>
+              <li data-i18n="home.how2">Tap “Copy”.</li>
+              <li data-i18n="home.how3">Come back here and tap the big button. If your phone asks, tap “Paste” or “Allow”.</li>
+            </ol>
+          </details>
+          <details class="aid" open>
+            <summary><span data-i18n="home.examples">Just looking? Try an example</span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></summary>
+            <div class="examples" id="check-examples"></div>
+          </details>
+          <a class="aid aid--link" href="#/history"><span data-i18n="home.past">What I checked before</span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verdict -->
+    <section class="view" data-view="result" id="result" hidden></section>
+
+    <!-- History (list, or one saved verdict) -->
+    <section class="view" data-view="history" hidden>
+      <div class="wrap page" id="hist-page">
+        <a class="back" href="#/check"><svg aria-hidden="true"><use href="/icons.svg#i-back"/></svg><span data-i18n="app.back">Back</span></a>
+        <h1 tabindex="-1" data-i18n="app.hist.title">History</h1>
+        <p class="lead" data-i18n="app.hist.lede">What you checked before. Saved only on this device.</p>
+        <ol class="hist" id="hist-list"></ol>
+        <div class="blank" id="hist-empty" hidden></div>
+        <button class="btn btn--line" id="hist-clear" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-trash"/></svg><span></span></button>
+      </div>
+      <div id="hist-detail" hidden></div>
+    </section>
+
+    <!-- Ask -->
+    <section class="view" data-view="assistant" hidden>
+      <div class="wrap page page--chat">
+        <div class="page__row">
+          <button class="btn btn--quiet btn--sm" id="asst-clear" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-reset"/></svg><span data-i18n="app.asst.new">Start over</span></button>
+        </div>
+        <h1 tabindex="-1" data-i18n="app.asst.title">Ask a question</h1>
+        <div class="convo">
           <div class="chat__log" id="asst-log" aria-live="polite"></div>
           <div class="chat__suggest" id="asst-suggest">
-            <p class="chat__suggest-label" data-i18n="chat.try">Try asking</p>
-            <button type="button" data-i18n="app.asst.q1">Is my latest check something to worry about?</button>
             <button type="button" data-i18n="chat.q2">Someone is threatening me online. What do I do?</button>
+            <button type="button" data-i18n="app.asst.q2">Someone says they are from my bank. Is it true?</button>
             <button type="button" data-i18n="chat.q3">How do I turn on 2-step verification?</button>
           </div>
           <form class="chat__form" id="asst-form">
             <label class="sr-only" for="asst-input" data-i18n="chat.inputLabel">Message the assistant</label>
-            <textarea id="asst-input" rows="1" autocomplete="off" maxlength="1500" placeholder="Ask about a check or a message…" data-i18n-attr="placeholder:app.asst.placeholder"></textarea>
-            <button class="btn btn--ink btn--icon" id="asst-send" type="submit" aria-label="Send" data-i18n-attr="aria-label:chat.send"><svg aria-hidden="true"><use href="/icons.svg#i-send"/></svg></button>
+            <textarea id="asst-input" rows="1" autocomplete="off" maxlength="1500" placeholder="Write your question…" data-i18n-attr="placeholder:app.asst.placeholder"></textarea>
+            <button class="btn btn--lichen btn--icon" id="asst-send" type="submit" aria-label="Send" data-i18n-attr="aria-label:chat.send"><svg aria-hidden="true"><use href="/icons.svg#i-send"/></svg></button>
           </form>
-          <p class="chat__hint" data-i18n="app.asst.hint">Never share passwords or codes here. The assistant can be wrong; in an emergency, call 911.</p>
         </div>
-      </section>
+        <p class="small" data-i18n="app.asst.hint">Never share passwords or codes here. The assistant can be wrong; in an emergency, call 911.</p>
+      </div>
+    </section>
 
-      <!-- First aid -->
-      <section class="view" data-view="help" aria-labelledby="help-title" hidden>
-        <header class="view__head">
-          <h1 id="help-title" tabindex="-1" data-i18n="app.help.title">First aid</h1>
-          <p data-i18n="app.help.lede">Something already happened? Pick what fits. Each guide lists what to do first, in order.</p>
-        </header>
-        <div class="sosband">
-          <p class="sosband__title" data-i18n="sos.title">In danger right now? (Mexico)</p>
+    <!-- It already happened -->
+    <section class="view" data-view="help" hidden>
+      <div class="wrap page">
+        <h1 tabindex="-1" data-i18n="app.help.title">What happened?</h1>
+        <p class="lead" data-i18n="app.help.lede">It can happen to anyone. Tap what fits and follow the steps in order.</p>
+        <div class="guides" id="guides"></div>
+        <div class="sos">
+          <h2 data-i18n="sos.title">In danger right now? (Mexico)</h2>
           <a href="tel:911"><svg aria-hidden="true"><use href="/icons.svg#i-phone"/></svg><b>911</b><span data-i18n="sos.911">Emergencies</span></a>
           <a href="tel:088"><svg aria-hidden="true"><use href="/icons.svg#i-phone"/></svg><b>088</b><span data-i18n="sos.088">Policía Cibernética, online threats and extortion</span></a>
         </div>
-        <div class="guides" id="guides"></div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Settings -->
-      <section class="view" data-view="settings" aria-labelledby="set-title" hidden>
-        <header class="view__head">
-          <h1 id="set-title" tabindex="-1" data-i18n="app.set.title">Settings</h1>
-          <p data-i18n="app.set.lede">Everything here is saved in this browser only.</p>
-        </header>
+    <!-- Settings -->
+    <section class="view" data-view="settings" hidden>
+      <div class="wrap page">
+        <h1 tabindex="-1" data-i18n="app.set.title">Settings</h1>
         <div class="settings">
           <section class="set" aria-labelledby="set-look">
-            <h2 id="set-look" data-i18n="app.set.look">Appearance</h2>
+            <h2 id="set-look" data-i18n="app.set.look">Easier to read</h2>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.lang">Language</h3></div>
-              <div class="seg seg--lang" role="group" aria-label="Language / Idioma">
-                <button type="button" data-lang-set="en" aria-pressed="true" lang="en">English</button><button type="button" data-lang-set="es" aria-pressed="false" lang="es">Español</button>
-              </div>
+              <div class="seg seg--lang" role="group" aria-label="Language / Idioma"><button type="button" data-lang-set="en" aria-pressed="true" lang="en">English</button><button type="button" data-lang-set="es" aria-pressed="false" lang="es">Español</button></div>
             </div>
             <div class="set__row">
-              <div class="set__text"><h3 data-i18n="app.set.theme">Theme</h3><p data-i18n="app.set.themeBody">Auto follows your device.</p></div>
-              <div class="seg seg--theme" role="radiogroup" aria-label="Color theme" data-i18n-attr="aria-label:theme.label">
-                <button type="button" role="radio" data-theme-set="system" aria-checked="true" aria-label="Auto" data-i18n-attr="aria-label:theme.auto"><svg aria-hidden="true"><use href="/icons.svg#i-auto"/></svg><span data-i18n="theme.auto">Auto</span></button><button type="button" role="radio" data-theme-set="light" aria-checked="false" aria-label="Light" data-i18n-attr="aria-label:theme.light"><svg aria-hidden="true"><use href="/icons.svg#i-sun"/></svg><span data-i18n="theme.light">Light</span></button><button type="button" role="radio" data-theme-set="dark" aria-checked="false" aria-label="Dark" data-i18n-attr="aria-label:theme.dark"><svg aria-hidden="true"><use href="/icons.svg#i-moon"/></svg><span data-i18n="theme.dark">Dark</span></button>
-              </div>
+              <div class="set__text"><h3 data-i18n="app.set.size">Text size</h3></div>
+              <div class="seg seg--size" role="radiogroup" aria-label="Text size" data-i18n-attr="aria-label:app.set.size"><button type="button" role="radio" data-size-set="m" aria-label="Normal" data-i18n-attr="aria-label:size.m">A</button><button type="button" role="radio" data-size-set="l" aria-label="Large" data-i18n-attr="aria-label:size.l">A</button><button type="button" role="radio" data-size-set="xl" aria-label="Extra large" data-i18n-attr="aria-label:size.xl">A</button></div>
+            </div>
+            <div class="set__row">
+              <div class="set__text"><h3 data-i18n="app.set.theme">Colors</h3></div>
+              <div class="seg seg--theme" role="radiogroup" aria-label="Color theme" data-i18n-attr="aria-label:theme.label"><button type="button" role="radio" data-theme-set="dark" aria-checked="true" data-i18n="theme.dark">Dark</button><button type="button" role="radio" data-theme-set="light" aria-checked="false" data-i18n="theme.light">Light</button><button type="button" role="radio" data-theme-set="system" aria-checked="false" data-i18n="theme.auto">Auto</button></div>
             </div>
           </section>
 
           <section class="set" aria-labelledby="set-data">
             <h2 id="set-data" data-i18n="app.set.data">Your data</h2>
             <div class="set__row">
-              <div class="set__text"><h3 id="keep-label" data-i18n="app.set.keep">Keep a history of my checks</h3><p id="keep-desc" data-i18n="app.set.keepBody">Saved only in this browser and never sent to OPVORA. Turning it off keeps what is already saved until you clear it.</p></div>
+              <div class="set__text"><h3 id="keep-label" data-i18n="app.set.keep">Remember what I checked</h3><p id="keep-desc" data-i18n="app.set.keepBody">Saved only on this device. Turning it off keeps what is already saved until you clear it.</p></div>
               <input class="switch" type="checkbox" role="switch" id="keep-hist" aria-labelledby="keep-label" aria-describedby="keep-desc">
             </div>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.clear">Clear history</h3><p id="hist-size"></p></div>
-              <button class="btn btn--line btn--sm" id="set-clear" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-trash"/></svg><span></span></button>
+              <button class="btn btn--line btn--sm" id="set-clear" type="button"><span></span></button>
             </div>
             <div class="set__row">
-              <div class="set__text"><h3 data-i18n="app.set.reset">Reset OPVORA on this device</h3><p data-i18n="app.set.resetBody">Removes your history, language, theme and the welcome note from this browser.</p></div>
-              <button class="btn btn--line btn--sm" id="set-reset" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-reset"/></svg><span></span></button>
+              <div class="set__text"><h3 data-i18n="app.set.reset">Reset OPVORA on this device</h3><p data-i18n="app.set.resetBody">Removes your history, language, text size and colors from this browser.</p></div>
+              <button class="btn btn--line btn--sm" id="set-reset" type="button"><span></span></button>
             </div>
           </section>
 
           <section class="set" aria-labelledby="set-about">
             <h2 id="set-about" data-i18n="app.set.about">About this beta</h2>
             <div class="set__row">
-              <div class="set__text"><h3 data-i18n="app.set.version">Version</h3><p data-i18n="app.set.versionBody">Public beta. Accounts and connections to your browser, PC and accounts come in later betas.</p></div>
+              <div class="set__text"><h3 data-i18n="app.set.version">Version</h3><p data-i18n="app.set.versionBody">Public beta. OPVORA checks what you give it. It is not connected to your phone, PC or accounts yet.</p></div>
               <span class="beta" data-version>beta · v0.1.0</span>
             </div>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.engine">How checks are made</h3><p data-i18n="app.set.engineBody">29 rule checks plus Llama 3.3 70B on Cloudflare Workers AI. If the AI is unavailable, the result says it is rule-based.</p></div>
-              <span class="status" data-ai-status role="status"><span class="dot" aria-hidden="true"></span><span>AI online</span></span>
             </div>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.owner">Ownership</h3><p data-i18n="legal.owner">© 2026 Z-Corp. All rights reserved. OPVORA is owned by Z-Corp. Built with Llama.</p></div>
             </div>
             <nav class="set__links" aria-label="More" data-i18n-attr="aria-label:app.set.more">
-              <a href="/"><span data-i18n="app.set.showcase">Showcase and live demo</span><svg aria-hidden="true"><use href="/icons.svg#i-arrow"/></svg></a>
-              <a href="/privacy"><span data-i18n="app.set.privacy">Privacy</span><svg aria-hidden="true"><use href="/icons.svg#i-arrow"/></svg></a>
-              <a href="/terms"><span data-i18n="app.set.terms">Terms of use</span><svg aria-hidden="true"><use href="/icons.svg#i-arrow"/></svg></a>
+              <a href="/"><span data-i18n="app.set.showcase">Showcase and live demo</span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></a>
+              <a href="/privacy"><span data-i18n="app.set.privacy">Privacy</span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></a>
+              <a href="/terms"><span data-i18n="app.set.terms">Terms of use</span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></a>
             </nav>
           </section>
         </div>
-      </section>
-    </main>
+      </div>
+    </section>
+  </main>
   </div>
+
+  <!-- The Guardian caught something -->
+  <dialog class="alert" id="alert" aria-labelledby="alert-title">
+    <div class="stage stage--alert" id="alert-stage">
+      <svg class="stage__flat" aria-hidden="true"><use href="/icons.svg#i-logo"/></svg>
+      <div class="stage__in" id="alert-body"></div>
+    </div>
+  </dialog>
 </body>
 </html>

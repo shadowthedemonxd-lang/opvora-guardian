@@ -199,7 +199,7 @@ scanForm.addEventListener('submit', async (e) => {
   }
 });
 
-/** Every other entry point (hero box, look-alike pairs) feeds the one real scanner. */
+/** The look-alike pairs feed this page's scanner. */
 function identify(text, kind) {
   text = text.trim();
   if (!text) return;
@@ -212,8 +212,11 @@ function identify(text, kind) {
 $('#identify-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $('#identify-input');
-  if (!input.value.trim()) return input.focus();
-  identify(input.value);
+  const text = input.value.trim();
+  if (!text) return input.focus();
+  // visitors get the simple answer in the app; the technical card stays in this page's scanner
+  try { sessionStorage.setItem('opvora-handoff', text); } catch { return identify(text); }
+  location.href = '/app/';
 });
 document.querySelectorAll('[data-identify]').forEach((b) => b.addEventListener('click', () => identify(b.dataset.identify, b.dataset.kind)));
 document.querySelectorAll('[data-focus-scan]').forEach((a) => a.addEventListener('click', (e) => {

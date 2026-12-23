@@ -9,9 +9,11 @@
   "scripts": {
     "dev": "wrangler pages dev public --port 8788 --live-reload",
     "test": "node --test",
-    "deploy": "wrangler pages deploy public --project-name opvora-guardian --branch main --commit-dirty=true"
+    "deploy": "wrangler pages deploy public --project-name opvora-guardian --branch main --commit-dirty=true",
+    "vendor": "esbuild scripts/three-entry.js --bundle --minify --format=esm --legal-comments=eof --outfile=public/vendor/three.js"
   },
   "devDependencies": {
+    "three": "0.180.0",
     "wrangler": "^4.165.0"
   }
 }

@@ -148,16 +148,17 @@ export function renderAnalysis(container, r, { raw, meta, extra, ask, onAsk } = 
   return card;
 }
 
-/* ---------- theme (Auto / Light / Dark), language, release badge ---------- */
+/* ---------- theme (Dark by default / Light / Auto), language, release badge ---------- */
 const THEME_ICON = { system: 'i-auto', light: 'i-sun', dark: 'i-moon' };
-let themeNow = 'system';
+let themeNow = 'dark';
 function applyTheme(x) {
-  themeNow = x === 'light' || x === 'dark' ? x : 'system';
+  themeNow = x === 'light' || x === 'system' ? x : 'dark';
   if (themeNow === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = themeNow;
   document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeSet === themeNow)));
   paintThemeCycle();
+  $('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--cover').trim());
 }
-// phones get one button that steps Auto → Light → Dark; its label reuses the (translated) labels of the full switch
+// phones get one button that steps Dark → Light → Auto; its label reuses the (translated) labels of the full switch
 function paintThemeCycle() {
   const cycle = $('#theme-cycle'), seg = $('.seg--theme'), active = $(`[data-theme-set="${themeNow}"]`);
   if (!cycle || !seg || !active) return;
@@ -176,7 +177,7 @@ export function initPrefs() {
   try { saved = localStorage.getItem('opvora-theme'); } catch { /* storage blocked */ }
   applyTheme(saved);
   document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => saveTheme(b.dataset.themeSet)));
-  $('#theme-cycle')?.addEventListener('click', () => saveTheme({ system: 'light', light: 'dark', dark: 'system' }[themeNow]));
+  $('#theme-cycle')?.addEventListener('click', () => saveTheme({ dark: 'light', light: 'system', system: 'dark' }[themeNow]));
   onLang(paintThemeCycle);
   document.querySelectorAll('[data-lang-set]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.langSet)));
   document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = versionLabel(); });

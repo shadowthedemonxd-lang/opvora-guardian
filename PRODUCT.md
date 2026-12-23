@@ -24,13 +24,14 @@ Two independent layers judge every item: a deterministic rule engine (29 checks)
 
 Release: public beta v0.1.0. The showcase at `/` stays; "Get started" leads to the app at `/app/`.
 
-- App (`/app/`, Operate mode): Check (link or message), History kept only in the browser (on by default, can be turned off or cleared), Assistant that sees the user's own recent checks, First aid guides for things that already happened, Settings (language, theme, data, about). Coverage list marks Browsing, PC security and Accounts as planned.
+- App look: one 3D world fills the screen and everything else floats in front of it at different distances (dock and sheets of glass, tiles, the pretend card, then the main button). Depth means distance, light and movement, never thick plastic edges or toy icons: buttons are flat and lit, icons are one line set. The camera glides between screens. On phones the glass is nearly solid, and reduced motion or no 3D loses no function. The alarm's two answers always stay on screen, even with extra-large text.
+- App (`/app/`, Operate mode): made first for older people and scam victims, who should have to do almost nothing. Home is the Guardian, the logo as a live 3D object that does the work: payments fly in, get checked at the ring and drop into the activity list; anything unusual turns it red and shut, and the person answers "Was this you?" with two big buttons. The bank is a pretend one and the screen always says so; the real bank is not connected yet. Saying why ("I'm just buying many things") relaxes it for a while, but something really strange is still stopped, and a denial never unlocks anything. Far-away sign-ins are stopped unless the person was trusted first. Check is one big button that pastes and checks; typing is the second choice. The verdict screen turns one colour (red, yellow, blue, green), says it in a few words and gives three steps, plus read aloud, send to someone I trust and ask. The score, rule chart and AI evidence sit behind "See the full analysis". Also: History kept only in the browser (on by default), "It already happened" guides, Settings (language, text size, colours, data, about). A single pasted word that is not a link is never sent without asking, because it may be a password.
 - Privacy and Terms pages: plain-language beta drafts in EN and ES. A contact address still needs to be added before a wide launch.
 - Next stage (not built): accounts, and read-only connections to the browser, PC and online accounts.
 - Guardian console: 12 scripted sample alerts (staged account takeover) stream into the real AI analyst; a Guardian score and three area tiles (Browsing, PC security, Accounts) update.
 - Scanner: paste a link or a message, get a verdict with rule hits plus the AI explanation.
 - Assistant chat panel that can see the console's analyzed events and the latest scan.
-- Light and dark themes with an Auto option.
+- Dark theme by default, with Light and Auto options.
 
 ## Capabilities and Constraints
 

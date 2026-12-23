@@ -9,17 +9,18 @@ An AI security analyst for your **browsing**, your **PC** and your **connected a
 | Path | What it is |
 |---|---|
 | `/` | Showcase: Plate I, the simulated console, the scanner, look-alikes, method. "Get started" leads to the app. |
-| `/app/` | The beta app. Hash routes: `#/check`, `#/history[/id]`, `#/assistant`, `#/help` (first aid), `#/settings`. |
+| `/app/` | The beta app, built for people who are not technical. Home is the 3D Guardian watching a **pretend bank** (demo): it stops unusual charges and sign-ins, asks "Was this you?" and relaxes when told why. Check pastes and checks a message or link; the verdict is one colour, one sentence and three steps, with the chart behind "See the full analysis". Hash routes: `#/home`, `#/check`, `#/result`, `#/history[/id]`, `#/assistant`, `#/help` (it already happened), `#/settings`. |
 | `/privacy`, `/terms` | Plain-language beta drafts, EN and ES. |
 | anything else | `404.html` (a real 404 status). |
 
-The app keeps History, the History switch and the welcome note in `localStorage` (this browser only). Accounts and connections to the browser, PC and online accounts are the next stage and are not built yet; the app says so instead of showing dead buttons.
+The app keeps History, the History switch, language, theme and text size in `localStorage` (this browser only). Dark is the default theme on every page; Light and Auto can be picked. Accounts and connections to the browser, PC and online accounts are the next stage and are not built yet; the app says so instead of showing dead buttons.
 
 ## What's real and what's simulated
 
 | Real (working today) | Simulated (demo only) |
 |---|---|
 | AI analysis of every event and every scan (Llama 3.3 70B on Cloudflare Workers AI) | The PC and account event stream (12 scripted sample events in `public/events.js`) |
+| The decision to stop a movement (`public/app/guard.js`: amount, shop, burst, distance, hour, device, trusted people), which runs on every demo movement | The pretend bank on the app's home: balance, card, payments, sign-ins, trusted people, and turning the card off. No real bank is connected |
 | Rule engine for links, messages and event logs (`lib/heuristics.js`) | The Guardian score, which is computed from those sample events |
 | Link and message scanner: paste anything and get a verdict | |
 | AI assistant that can see the console's analyzed events | |
@@ -37,7 +38,8 @@ OPVORA is **not** connected to the visitor's device or accounts. Real protection
 
 - Static HTML, CSS and JS in `public/`. No framework and no build step.
   - `base.css`, `shared.js`, `i18n.js`, `icons.svg`: shared by every page (tokens, buttons, verdict card, API calls, theme, language, icons).
-  - `styles.css` + `landing.js`: the showcase. `app/`: the beta app. `pages.css` + `page.js`: privacy, terms, 404.
+  - `styles.css` + `landing.js`: the showcase. `app/`: the beta app (`main.js` screens, `home.js` pretend bank and alert, `guard.js` detector, `scene.js` 3D Guardian behind every screen, `depth.js` floating layers and light that follow the pointer). `pages.css` + `page.js`: privacy, terms, 404.
+  - `vendor/three.js`: the parts of three.js the app uses, bundled from `scripts/three-entry.js`. Run `npm run vendor` only after changing that file. Without WebGL the app shows the flat logo and everything still works.
   - `_headers`: basic security headers (no CSP yet, see the comment in the file).
 - Cloudflare Pages Functions: `functions/api/analyze.js` and `functions/api/chat.js` (streaming).
 - Workers AI through the `AI` binding in `wrangler.toml`. No API keys are stored anywhere.
