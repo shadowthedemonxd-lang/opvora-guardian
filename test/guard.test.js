@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assess, understand, refusedBy } from '../public/app/guard.js';
+import { assess, decide, understand, refusedBy } from '../public/app/guard.js';
 import { totals, BANKS } from '../public/app/accounts.js';
 
 const habits = { usual: 420, merchants: ['market', 'bus'], devices: ['my phone'], trusted: [{ name: 'Sofía', city: 'Madrid' }] };
@@ -16,6 +16,15 @@ test('a huge night purchase in a new shop is held', () => {
   const r = assess(pay({ amount: 18900, merchant: 'techzone', hour: 3 }), habits);
   assert.equal(r.hold, true);
   assert.deepEqual(r.reasons.map((x) => x.id), ['amount', 'merchant', 'night']);
+});
+test('Guardian acts first when it is sure or nobody is awake, asks otherwise', () => {
+  const what = (e, auto) => decide(assess(e, habits), e, auto);
+  assert.equal(what(pay()), 'pass');
+  assert.equal(what(pay({ amount: 18900, merchant: 'x', hour: 3 })), 'block');
+  assert.equal(what(pay({ merchant: 'x', recent: 7 })), 'ask', 'in the afternoon the person can answer');
+  assert.equal(what(pay({ merchant: 'x', recent: 7, hour: 4 })), 'block', 'at four in the morning nobody can');
+  assert.equal(what(pay({ amount: 18900, merchant: 'x', hour: 3 }), false), 'ask', 'the person asked to decide every time');
+  assert.equal(what(pay({ hour: 3 })), 'pass', 'night alone is not a reason');
 });
 test('far sign-ins are held unless that person was declared for that city', () => {
   const far = login({ device: 'unknown', km: 9000, person: 'Sofía', city: 'Madrid' });

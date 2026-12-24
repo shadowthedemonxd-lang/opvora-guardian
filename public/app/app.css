@@ -271,7 +271,7 @@ button.pay { cursor: pointer; }
 /* ---------- the alarm: at once and still. One red engraved field with the evidence on it, and a sheet with what to do ---------- */
 .alert { --field: #97302b; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--field); color: #fff; overflow: auto; }
 .alert[data-step="why"] { --field: #3b4a6b; }
-.alert[data-step="done"] { --field: #22664b; }
+.alert:is([data-step="done"], [data-step="acted"]) { --field: #22664b; }
 .alert::backdrop { background: var(--stage); }
 html:has(.alert[open]) { overflow: hidden; }
 .alarm { position: relative; isolation: isolate; display: grid; grid-template-columns: 1.08fr 1fr; min-height: 100%; --focus: #fff; --ink: var(--on); --ink-2: var(--on-2); --edge: rgba(224, 235, 246, .14); --paper: #232f48; --paper-2: #35435f; --line-strong: #8799b8; --fill: rgba(224, 235, 246, .09); }
@@ -290,9 +290,11 @@ html:has(.alert[open]) { overflow: hidden; }
 .proof__phone b { font: 700 1.6rem/1.15 var(--display); }
 .proof__tag { position: absolute; right: 1rem; bottom: 0.2rem; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.1rem; border-radius: var(--rb); background: #f6eee6; color: #1f5b43; font-weight: 700; font-size: 1.15rem; box-shadow: 0 .4rem 1rem rgba(8, 15, 24, .3); }
 .proof__tag svg { width: 1.3rem; height: 1.3rem; }
-.proof--on .proof__tag { color: #97251d; }
+.proof--still .proof__tag { color: #97251d; }
+.timer { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.timer svg { flex: none; width: 1.4rem; height: 1.4rem; }
 .alarm .paper { width: 100%; max-width: 31rem; }
-.alarm__what .demo { color: #fff; }
+.alarm__what :is(.demo, .lead) { color: #fff; }
 .why { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.45rem; font-size: 1.12rem; }
 .why li { position: relative; padding-left: 1.4rem; }
 .why li::before { content: ""; position: absolute; left: 0.2rem; top: 0.55em; width: 0.45rem; height: 0.45rem; background: currentColor; border-radius: 50%; }
@@ -444,9 +446,9 @@ html:has(.alert[open]) { overflow: hidden; }
   .duo { max-width: none; }
   .alarm__do > .go { width: 100%; }
   /* the answer is always in reach: only the explanation scrolls, however large the letters */
-  .alert[data-step="ask"] .alarm { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
-  .alert[data-step="ask"] .alarm__what { overflow-y: auto; align-content: safe center; }
-  .alert[data-step="ask"] .alarm__do { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  .alert:is([data-step="ask"], [data-step="acted"]) .alarm { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+  .alert:is([data-step="ask"], [data-step="acted"]) .alarm__what { overflow-y: auto; align-content: safe center; }
+  .alert:is([data-step="ask"], [data-step="acted"]) .alarm__do { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
   .after, .full { grid-template-columns: minmax(0, 1fr); }
   .after { margin: 0 1rem 1.5rem; }
   .full { padding: 1.3rem 1.15rem; }
@@ -473,8 +475,8 @@ html:has(.alert[open]) { overflow: hidden; }
 }
 /* a small phone: shorter answers, so what is happening stays in view */
 @media (max-width: 900px) and (max-height: 720px) {
-  .alert[data-step="ask"] .alarm > * { padding-block: 1rem; gap: 0.7rem; }
-  .alert[data-step="ask"] h1 { font-size: 1.75rem; } .alert[data-step="ask"] h2 { font-size: 1.35rem; }
+  .alert:is([data-step="ask"], [data-step="acted"]) .alarm > * { padding-block: 1rem; gap: 0.7rem; }
+  .alert:is([data-step="ask"], [data-step="acted"]) h1 { font-size: 1.75rem; } .alert:is([data-step="ask"], [data-step="acted"]) h2 { font-size: 1.35rem; }
   .duo { grid-template-columns: 1fr 1fr; }
   .duo .go { min-height: 3.8rem; padding-inline: 0.8rem; justify-content: center; text-align: center; font-size: 1.15rem; }
   .duo .go :is(svg, small) { display: none; }

@@ -20,6 +20,8 @@ A small program on the person's computer opens an ordinary Chrome window. They s
 - **It can only press "turn off" buttons**, only on the bank's own address. It has no code to type, move money or turn a card back on. Success is announced only when the bank's page says so.
 - **It does not hide that it is automatic**, and does not get around captchas or time limits. A bank may refuse it.
 
+- **It decides alone.** When it is sure (score of 80 or more), or it is between midnight and 6, it turns the card off first and tells the person after. Otherwise it asks and waits one minute; no answer counts as no. This runs in the helper, so it works with the app closed (`helper/watch.js`). The person can switch it off in Settings. A card turned off can be turned back on; stolen money often can't be got back.
+
 What it cannot do:
 
 - **Watch day and night.** Bank websites sign people out after a few idle minutes, and the computer has to be on. A charge that happens while Guardian is closed is not flagged later.
@@ -36,6 +38,18 @@ The bank's app is already on the phone, is where the "turn off" button is, and a
 3. On "No", it opens the bank's app, the person unlocks it with their fingerprint, and Guardian presses the fixed steps to turn the card off.
 
 Google Play's accessibility policy forbids apps that plan and act by themselves, but says fixed rules written by people ("if X happens, do Y") are not forbidden. It asks for a clear notice, the person's consent, a declaration and a video. So on the phone: fixed steps yes, AI deciding no.
+
+**This does not cover someone asleep.** The bank's app opens only with the person's fingerprint or PIN, which we never hold. Asleep, the phone can only sound an alarm.
+
+## Who can stop a charge at 3 in the morning, with nobody awake
+
+| Way | Works asleep? | Needs |
+|---|---|---|
+| Bank window on a computer | Only while the bank keeps the session open, usually minutes | Computer on |
+| Android with the bank's app | No, the app asks for a fingerprint | Someone awake |
+| **Night lock**: cards turned off at bedtime with one fingerprint, on again in the morning | **Yes, with any bank that has the button** | A habit; charges in the night are refused, some monthly payments may still pass |
+| **Guardian's own card** | **Yes, and it refuses the charge itself** | A card issuer, a registered company |
+| The bank's agreement | Yes | The bank |
 
 Not known yet: whether the banks' apps allow it. Android lets an app hide sensitive screens from helpers like this, and some banks may refuse to run beside one. The fallback always works: open the bank's app and show where to tap. iPhone allows neither part.
 

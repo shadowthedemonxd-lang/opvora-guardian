@@ -1,10 +1,10 @@
 // The Guardian's home: a pretend bank whose movements are judged for real by guard.js.
 // Everything shown here is a demo and says so. No real account, card or person is involved, and nothing leaves the page.
-import { assess, refusedBy, understand } from './guard.js';
+import { assess, decide, refusedBy, understand, WAIT } from './guard.js';
 import { accounts, account, freeze, pay, onAccounts, BANKS } from './accounts.js';
 import { peso, engrave, face } from './wallet.js';
 import { art } from './art.js';
-import { asleep, showWindow, turnOff, watch } from './bank-window.js';
+import { answerCase, asleep, showWindow, tellHelper, turnOff, watch } from './bank-window.js';
 import { t, getLang, onLang } from '../i18n.js';
 import { $, h, icon, reduceMotion } from '../shared.js';
 
@@ -43,6 +43,10 @@ const TRIALS = {
 
 export function startHome({ guardian, isHome, attachHome }) {
   const title = $('#g-title'), sub = $('#g-sub'), reset = $('#g-reset'), dialog = $('#alert'), bodyBox = $('#alert-body');
+  const AUTO = 'opvora-auto', shops = [];
+  let auto = true;
+  try { auto = localStorage.getItem(AUTO) !== 'no'; } catch { /* storage blocked */ }
+  const told = () => tellHelper({ auto, pass, shops });
   let pass = null, busy = false, checked = 128, turn = 0;
   const live = () => accounts().filter((a) => !a.controls.frozen && !a.live), off = () => accounts().filter((a) => a.controls.frozen);
   const now = Date.now();
@@ -82,7 +86,7 @@ export function startHome({ guardian, isHome, attachHome }) {
       h('button', { class: 'btn btn--line btn--sm', type: 'button', onclick: () => { habits.trusted.push({ name: 'Sofía', city: 'Madrid' }); paintTrust(); } }, t('g.add')))]));
   }
   function show(el) { el.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
-  function log(entry) { feed.unshift({ at: Date.now(), ...entry }); feed.length = Math.min(feed.length, 12); checked++; paintFeed(true); }
+  function log(entry) { feed.unshift({ at: Date.now(), ...entry }); feed.length = Math.min(feed.length, 12); checked++; paintFeed(true); return feed[0]; }
 
   /* ---------- movements ---------- */
   const label = (e) => (e.type === 'login' ? { title: t('g.newLogin'), value: e.city } : { title: shop(e), value: peso(e.amount) });
@@ -108,12 +112,12 @@ export function startHome({ guardian, isHome, attachHome }) {
     await handle(e, { type: e.type, key: e.merchant, amount: e.amount, city: e.city, person: e.person, icon: ic, bank: from.bank }, from, when);
   }
   /** One movement, from a trial or from the bank window: refuse it, let it by, or raise the alarm. */
-  async function handle(e, entry, from, when) {
+  async function handle(e, entry, from, when, trouble) {
     busy = true; turn++;
-    const verdict = assess(e, habits, pass), no = !from.live && refusedBy(e, from.controls, pass);
+    const verdict = from.live ? { hold: !!trouble, reasons: trouble?.reasons } : assess(e, habits, pass), no = !from.live && refusedBy(e, from.controls, pass);
     try {
       if (no) { log({ ...entry, state: no }); show($('#g-feed').firstChild); $('#g-said').textContent = `${name(entry)}. ${t(`g.st.${no}`)}`; return; }
-      if (verdict.hold) return await alarm(e, entry, verdict, when, from);
+      if (verdict.hold) return await alarm(e, entry, verdict, when, from, trouble);
       if (!from.live) scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
       if (isHome()) await within(6000, guardian()?.pass(label(e)));
       if (e.type === 'payment' && !from.live) pay(from, e.merchant, e.amount);
@@ -121,24 +125,26 @@ export function startHome({ guardian, isHome, attachHome }) {
     } finally { busy = false; }
   }
   const waiting = [];
-  async function seenInBank(m, from) {
-    waiting.push([m, from]);
+  async function seenInBank(m, from, trouble) {
+    waiting.push([m, from, trouble]);
     if (waiting.length > 1) return;
     while (waiting.length) {
-      const [x, acc] = waiting[0];
+      const [x, acc, bad] = waiting[0];
       while (busy) await new Promise((ok) => setTimeout(ok, 300));
-      await handle({ type: 'payment', merchant: x.merchant, text: x.merchant, amount: x.amount, hour: x.hour, km: 0, recent: x.recent }, { type: 'payment', key: x.merchant, text: x.merchant, amount: x.amount, icon: 'card', bank: acc.bank }, acc, x.hour < 6 && x.time);
+      await handle({ type: 'payment', merchant: x.merchant, text: x.merchant, amount: x.amount, hour: x.hour, km: 0 }, { type: 'payment', key: x.merchant, text: x.merchant, amount: x.amount, icon: 'card', bank: acc.bank }, acc, x.hour < 6 && x.time, bad);
       waiting.shift();
     }
   }
 
   /* ---------- the alarm: what is happening, was it you, what to do. Shown at once ---------- */
-  function alarm(e, entry, verdict, when, from) {
+  function alarm(e, entry, verdict, when, from, trouble) {
     return new Promise((done) => {
       const bank = BANKS[from.bank].name, login = e.type === 'login', kind = login ? 'login' : 'pay', amount = login ? '' : peso(e.amount);
-      const finish = () => { dialog.close(); scrollTo({ top: 0, behavior: 'instant' }); attachHome(); paintHead(); paintTrust(); done(); };
+      let clock_ = null, acted = false, row = null;
+      const finish = () => { clearInterval(clock_); dialog.close(); scrollTo({ top: 0, behavior: 'instant' }); attachHome(); paintHead(); paintTrust(); done(); };
       /** Left: what is happening. Right: what the person can do. */
       const say = (step, what, act) => {
+        clearInterval(clock_);
         dialog.dataset.step = step;
         bodyBox.replaceChildren(h('div', { class: 'alarm__what' }, what), h('div', { class: 'alarm__do' }, act));
         const h1 = bodyBox.querySelector('h1');
@@ -148,27 +154,62 @@ export function startHome({ guardian, isHome, attachHome }) {
       const allow = (state = 'ok') => { if (!login && !from.live) pay(from, e.merchant, e.amount); log({ ...entry, state }); finish(); };
       /** The thing itself: their own card, and on top the receipt or the phone that is the trouble. Still, and readable as text. */
       const evidence = (after = '') => h('div', { class: `proof${after && ` proof--${after}`}` }, h('div', { class: 'proof__card' }, face(from.id)),
-        after ? h('span', { class: 'proof__tag' }, icon(after === 'on' ? 'i-cross' : 'i-tick'), t(`al.tag.${after}`))
+        after ? h('span', { class: 'proof__tag' }, icon(after === 'still' ? 'i-cross' : 'i-tick'), t(`al.tag.${after}`))
           : login ? h('div', { class: 'proof__phone' }, icon('i-pin'), h('b', {}, e.city), h('span', {}, t('al.newPhone')))
             : h('div', { class: 'proof__slip' }, h('span', {}, shop(e)), h('b', {}, amount), when && h('span', {}, t('al.night', { time: when }))));
       const choice = (label, sub, ic, cls, onclick) => h('button', { class: `go ${cls}`, type: 'button', onclick }, icon(ic), h('span', {}, h('b', {}, label), h('small', {}, sub)));
 
+      /** Turns the card off (or keeps the phone out). For a live card it is the bank's own page that says whether it worked. */
+      const block = async (by) => {
+        if (from.live) return (await answerCase(trouble.id, by)) || (by === 'no' && turnOff(from)); // "yes", then "wait, it wasn't me": that case is already closed
+        if (!login) freeze(from.id, true);
+        return true;
+      };
       const ask = () => {
         navigator.vibrate?.([120, 60, 120]);
+        const until = trouble ? trouble.until : auto ? Date.now() + WAIT : null, left = h('span');
+        const tick = () => { const s = Math.max(0, Math.ceil((until - Date.now()) / 1000)); left.textContent = t(login ? 'al.timerLogin' : 'al.timer', { n: s }); if (!s) alone(); };
         say('ask', [
           h('h1', {}, t(`al.${from.live ? 'late' : kind}.title`, { n: amount })),
           evidence(),
           h('ul', { class: 'why' }, verdict.reasons.map((r) => h('li', {}, t(`why.${r.id}`, { n: r.n?.toLocaleString('en-US') })))),
-          h('p', {}, t(login ? 'al.waitLogin' : from.live ? 'al.late' : 'al.wait')),
+          until ? h('p', { class: 'timer' }, icon('i-shield'), left) : h('p', {}, t(login ? 'al.waitLogin' : from.live ? 'al.late' : 'al.wait')),
           h('p', { class: 'demo' }, t(from.live ? 'al.demoLive' : 'g.demo'))], [
           h('h2', {}, t('al.title')),
           h('div', { class: 'duo' },
             choice(t('al.no'), t(login ? 'al.noLogin.sub' : 'al.no.sub', { bank }), 'i-cross', 'go--no', stop),
-            choice(t(login ? 'al.yesLogin' : 'al.yes'), t(login ? 'al.yesLogin.sub' : from.live ? 'al.yesLate.sub' : 'al.yes.sub'), 'i-tick', 'go--yes', login ? who : why))]);
+            choice(t(login ? 'al.yesLogin' : 'al.yes'), t(login ? 'al.yesLogin.sub' : from.live ? 'al.yesLate.sub' : 'al.yes.sub'), 'i-tick', 'go--yes', () => { if (trouble) answerCase(trouble.id, 'yes'); (login ? who : why)(); }))]);
+        if (until) { tick(); clock_ = setInterval(tick, 1000); }
+      };
+      /** Nobody could be asked, or nobody answered: Guardian has already done it, and says so. It waits here until the person comes back. */
+      const alone = async () => {
+        clearInterval(clock_);
+        const off = await block('nobody');
+        if (!off) { log({ ...entry, state: 'open' }); over('late', 'fail'); return; }
+        acted = true;
+        row = log({ ...entry, state: login ? 'stopped' : 'auto' });
+        navigator.vibrate?.(120);
+        say('acted', [
+          h('h1', {}, t(login ? 'al.acted.login' : 'al.acted.pay', { bank })),
+          h('p', { class: 'lead' }, t(login ? 'al.acted.loginSub' : from.live ? 'al.acted.liveSub' : 'al.acted.paySub', { n: amount, city: e.city })),
+          evidence(),
+          h('ul', { class: 'why' }, verdict.reasons.map((r) => h('li', {}, t(`why.${r.id}`, { n: r.n?.toLocaleString('en-US') })))),
+          h('p', { class: 'demo' }, t(from.live ? 'al.demoLive' : 'g.demo'))], [
+          h('h2', {}, t('al.title')),
+          h('div', { class: 'duo' },
+            choice(t('al.notMe'), t(login ? 'al.notMeLogin.sub' : 'al.notMe.sub'), 'i-shield', '', stop),
+            choice(t(login ? 'al.yesLogin' : 'al.yes'), t(login ? 'al.yesLogin.sub' : from.live ? 'al.undoLive.sub' : 'al.undo.sub'), 'i-tick', 'go--yes', login ? who : undo))]);
+      };
+      const undo = () => {
+        if (from.live) { answerCase(trouble.id, 'yes'); showWindow(); } else { freeze(from.id, false); habits.merchants.push(e.merchant); }
+        shops.push(shop(e)); told();
+        row.state = 'mine'; paintFeed();
+        over('done', from.live ? 'mineLive' : 'mine', null, from.live ? 'off' : 'on');
       };
       const answer = (reason) => {
         if (reason === 'shopping') pass = { why: 'shopping', until: Date.now() + 3 * HOUR };
         if (reason === 'travel') pass = { why: 'travel', until: Date.now() + 7 * 24 * HOUR };
+        told();
         allow();
       };
       const why = () => {
@@ -185,19 +226,20 @@ export function startHome({ guardian, isHome, attachHome }) {
             h('label', { for: 'al-who' }, t('al.whoLabel')), h('div', {}, input), go(t('al.whoGo'), 'i-tick', { type: 'submit' }))]);
       };
       const steps = (key) => h('ol', { class: 'steps' }, [1, 2, 3].map((n) => h('li', {}, t(`al.${key}.${n}`, { bank }))));
-      const over = (step, key, fine) => say(step, [h('h1', {}, t(`al.${key}.done`, { bank })), evidence(step === 'late' ? 'on' : login ? 'blocked' : 'off')], [h('div', { class: 'paper' }, steps(key)), go(t('al.ok'), 'i-tick', { onclick: finish }), fine && h('p', { class: 'fine' }, t(fine))]);
+      const over = (step, key, fine, tag = step === 'late' ? 'still' : login ? 'blocked' : 'off') => say(step, [h('h1', {}, t(`al.${key}.done`, { bank })), evidence(tag)], [h('div', { class: 'paper' }, steps(key)), go(t('al.ok'), 'i-tick', { onclick: finish }), fine && h('p', { class: 'fine' }, t(fine))]);
       const stop = async () => {
-        if (!from.live) { if (!login) freeze(from.id, true); log({ ...entry, state: 'stopped' }); return over('done', kind, 'al.real'); }
+        if (!from.live) { block(); if (!acted) log({ ...entry, state: 'stopped' }); return over('done', kind, 'al.real'); }
         // a real button in a real window: say what is true at each moment, and never claim it worked before the bank says so
-        say('why', [h('h1', {}, t('al.live.doing')), h('p', { class: 'lead', role: 'status' }, t('al.live.doingSub', { bank }))], [h('p', { class: 'lead' }, t('al.pay.3'))]);
-        const off = await turnOff(from);
-        log({ ...entry, state: off ? 'cardOff' : 'open' });
+        if (!acted) say('why', [h('h1', {}, t('al.live.doing')), h('p', { class: 'lead', role: 'status' }, t('al.live.doingSub', { bank }))], [h('p', { class: 'lead' }, t('al.pay.3'))]);
+        const off = await block('no');
+        if (!acted) log({ ...entry, state: off ? 'cardOff' : 'open' });
         over(off ? 'done' : 'late', off ? 'live' : 'fail', off ? 'al.demoLive' : null);
         if (!off) showWindow();
       };
 
       dialog.style.setProperty('--lines', engrave('main', '#fff'));
-      dialog.showModal(); ask();
+      dialog.showModal();
+      if (trouble ? trouble.status !== 'asking' || (trouble.until !== null && trouble.until <= Date.now()) : decide(verdict, e, auto) === 'block') alone(); else ask();
       guardian()?.attach(null); // nothing is drawn behind a warning
     });
   }
@@ -208,6 +250,9 @@ export function startHome({ guardian, isHome, attachHome }) {
   const all = () => { paintHead(); paintFeed(); paintTry(); paintTrust(); };
   onLang(all); all();
   setTimeout(ordinary, 1400);
-  watch(seenInBank);
+  const autoSwitch = $('#set-auto');
+  autoSwitch.checked = auto;
+  autoSwitch.addEventListener('change', () => { auto = autoSwitch.checked; try { localStorage.setItem(AUTO, auto ? 'yes' : 'no'); } catch { /* storage blocked */ } told(); });
+  told(); watch(seenInBank);
   return { mood, shown: paintHead };
 }

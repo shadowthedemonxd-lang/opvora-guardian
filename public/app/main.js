@@ -434,7 +434,7 @@ const paintNote = () => { $('#check-note').textContent = t(keepHistory() ? 'home
 keepBox.addEventListener('change', () => { store.set(KEYS.keep, keepBox.checked); paintNote(); paintSettings(); });
 confirmButton($('#set-clear'), 'app.set.clearBtn', 'app.set.confirm', clearHistory);
 confirmButton($('#set-reset'), 'app.set.resetBtn', 'app.set.confirm', () => {
-  for (const k of [...Object.values(KEYS), 'opvora-welcomed', 'opvora-theme', 'opvora-lang', 'opvora-text', DESIGN_KEY]) try { localStorage.removeItem(k); } catch { /* storage blocked */ }
+  for (const k of [...Object.values(KEYS), 'opvora-welcomed', 'opvora-theme', 'opvora-lang', 'opvora-text', 'opvora-auto', DESIGN_KEY]) try { localStorage.removeItem(k); } catch { /* storage blocked */ }
   location.replace('/app/#/home');
   location.reload();
 });

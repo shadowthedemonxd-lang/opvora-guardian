@@ -25,25 +25,37 @@ onFreezeLive((a, off) => { if (off) turnOff(a); else showWindow(); }); // turnin
 /** Why the bank can't be seen right now: 'window' (it signed the person out), 'closed' (no helper), or null. */
 export const asleep = () => account('practica')?.asleep || null;
 
-/** Looks at the bank window every few seconds; `onMove(move, account)` gets each movement that was not there before. */
+/** The helper decides by itself, so it has to know what the person told Guardian here. */
+export const tellHelper = (told) => { if (key) call('/told', told).catch(() => {}); };
+/** by: 'yes', 'no' or 'nobody' (time ran out). True only when the bank says the card is off. */
+export async function answerCase(id, by) {
+  try {
+    const { off } = await call('/answer', { id, by }), a = account('practica');
+    if (off && a && !a.controls.frozen) { a.controls.frozen = true; changed(); }
+    return off === true;
+  } catch { return false; }
+}
+
+/** Looks at the helper every few seconds. `onMove(move, account, trouble)`: `trouble` is there when the helper found it strange, even if that was hours ago. */
 export function watch(onMove) {
   if (!key) return;
-  let seen = null, times = [];
+  let seen = null;
+  const shown = new Set();
   const look = async () => {
     let s = null;
     try { s = await call('/state'); } catch { /* helper closed */ }
     const a = account('practica');
-    if (!s?.inside) { const why = s ? 'window' : 'closed'; if (a && a.asleep !== why) { a.asleep = why; changed(); } return; }
-    const c = s.cards[0];
-    if (!c || !BANKS[s.bank.id]) return;
-    if (!a) addLive(s.bank.id, c);
-    else if (a.asleep || a.balance !== c.balance || a.controls.frozen !== !c.on) { a.asleep = null; a.balance = c.balance; a.controls.frozen = !c.on; changed(); }
-    const fresh = seen ? s.moves.filter((m) => !seen.has(m.id)) : []; // what was there on arrival is history, not news
-    seen = new Set([...(seen || []), ...s.moves.map((m) => m.id)]);
-    for (const m of fresh.reverse()) {
-      times = [...times.filter((x) => Date.now() - x < 6e5), Date.now()];
-      onMove({ ...m, recent: times.length }, account(s.bank.id));
+    if (!s?.inside) { const why = s ? 'window' : 'closed'; if (a && a.asleep !== why) { a.asleep = why; changed(); } if (!s?.cases?.length || !a) return; }
+    else {
+      const c = s.cards[0];
+      if (!c || !BANKS[s.bank.id]) return;
+      if (!a) addLive(s.bank.id, c);
+      else if (a.asleep || a.balance !== c.balance || a.controls.frozen !== !c.on) { a.asleep = null; a.balance = c.balance; a.controls.frozen = !c.on; changed(); }
     }
+    const acc = account('practica'), news = s.moves.filter((m) => seen && !seen.has(m.id)).reverse();
+    seen = new Set([...(seen || []), ...s.moves.map((m) => m.id)]);
+    for (const c of s.cases) if (!shown.has(c.id)) { shown.add(c.id); onMove(c.move, acc, c); }
+    for (const m of news) if (!shown.has(m.id)) onMove(m, acc);
   };
   (async function loop() { await look(); setTimeout(loop, 2500); })();
 }

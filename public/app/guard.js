@@ -40,6 +40,20 @@ export function assess(event, habits, pass = null, now = Date.now()) {
   return { score, reasons, hold: score >= HOLD_AT };
 }
 
+/** At or above this, Guardian doesn't wait for an answer. */
+export const SURE_AT = 80;
+/** How long it waits for an answer the rest of the time, in ms. */
+export const WAIT = 60e3;
+/**
+ * What to do about a judged movement: 'pass', 'ask' (and act if nobody answers in WAIT) or 'block' first and tell the person after.
+ * It acts first when it is sure, and in the small hours, when nobody is awake to ask. Turning a card off can be undone; a charge often can't.
+ * auto: false = the person wants to be asked every time, with no time limit.
+ */
+export function decide(verdict, event, auto = true) {
+  if (!verdict.hold) return 'pass';
+  return auto && (verdict.score >= SURE_AT || event.hour < 6) ? 'block' : 'ask';
+}
+
 /**
  * The person's own rules for one card, checked before anything else. Nothing to judge: the answer is simply no.
  * controls: { frozen, online, abroad, cap } where cap is the most one payment may cost (null = no limit)

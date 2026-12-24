@@ -11,8 +11,9 @@ export default {
     return rows.map((r) => ({ last4: r.last4, kind: 'debit', balance: money(r.balance), on: r.state.trim() !== 'Apagada' }));
   },
   async moves(page) {
+    const last4 = (await page.locator('[data-card] .num').textContent()).slice(-4);
     const rows = await page.locator('#moves li').evaluateAll((els) => els.map((el) => ({ id: el.dataset.id, merchant: el.querySelector('b').textContent, time: el.querySelector('time').textContent, amount: el.querySelector('.sum').textContent })));
-    return rows.slice(0, 30).map((r) => ({ id: r.id, merchant: r.merchant.slice(0, 40), time: r.time, hour: Number(r.time.split(':')[0]), amount: money(r.amount) }));
+    return rows.slice(0, 30).map((r) => ({ id: r.id, last4, merchant: r.merchant.slice(0, 40), time: r.time, hour: Number(r.time.split(':')[0]), amount: money(r.amount) }));
   },
   async off(page, last4, press) {
     await press(page.getByRole('button', { name: `Apagar tarjeta ${last4}` }));
