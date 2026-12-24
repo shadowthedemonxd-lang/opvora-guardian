@@ -3,8 +3,8 @@
    Large type and one clear action per screen, for people who may not see well or know computers. */
 
 /* Colour: the sky just after sunset. Dusk blue all around with one line of rose at the horizon (scene.js), warm white words.
-   Peach light is for what you press, sky light is the Guardian and where you are. Orange and red only ever mean trouble. These replace the greens of base.css inside the app;
-   --lichen keeps its name because base.css uses it, but here it is the peach light. */
+   Peach light is for what you press, sky light is the Guardian and where you are. Orange and red only ever mean trouble.
+   Same palette as base.css, a little lighter for the app's sheets. --lichen is the peach light. */
 :root { font-size: 112.5%; --r: 1rem; --rb: .75rem; --out: cubic-bezier(.22, 1, .36, 1);
   --stage: #232f48; --on: #f4f1ec; --on-2: #c2cddd; --hair: rgba(224, 235, 246, .14); --sky: #b4d6f7; --lichen: #ffdac4; --moss: #232f48; --cover: #232f48; --cover-ink: #f4f1ec; --cover-ink-2: #c2cddd;
   --paper: #e9eff5; --paper-2: #dbe5ee; --surface: #fbfcfd; --sheet: var(--surface); --ink: #232f48; --ink-2: #485a6b; --line: #cad6e1; --line-strong: #6f8396; --edge: rgba(35, 47, 72, .13);

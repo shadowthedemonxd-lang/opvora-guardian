@@ -1,11 +1,11 @@
-/* Plain pages: privacy, terms, 404. A paper sheet with a lichen header band, set for reading. */
+/* Plain pages: privacy, terms, 404. A paper sheet with a sky-blue header band, set for reading. */
 .pghead { --focus: var(--ink); position: sticky; top: 0; z-index: 20; background: var(--cover); color: var(--cover-ink); padding-top: env(safe-area-inset-top, 0px); }
 .pghead__inner { display: flex; align-items: center; gap: 10px; min-height: 64px; }
 .pghead .brand { margin-right: auto; }
 .pghead .beta { color: var(--cover-ink-2); }
 .pghead .btn--ink { --wipe: var(--paper); --wipe-ink: var(--ink); }
-:root[data-theme="dark"] .pghead .btn--ink { --wipe: var(--lichen); --wipe-ink: #121c17; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pghead .btn--ink { --wipe: var(--lichen); --wipe-ink: #121c17; } }
+:root[data-theme="dark"] .pghead .btn--ink { --wipe: var(--lichen); --wipe-ink: #232f48; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pghead .btn--ink { --wipe: var(--lichen); --wipe-ink: #232f48; } }
 .seg--cycle { display: none; }
 .seg--cycle button { opacity: 1; }
 
