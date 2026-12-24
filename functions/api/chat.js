@@ -1,4 +1,4 @@
-import { MODEL, CHAT_SYSTEM } from '../../lib/ai.js';
+import { MODEL, CHAT_SYSTEM, GUARDIAN_SYSTEM } from '../../lib/ai.js';
 import { json, rateLimited, badOrigin, readJson } from '../../lib/http.js';
 
 const clip = (s, n) => (typeof s === 'string' ? s.slice(0, n) : '');
@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
 
   const context = clip(body?.context, 2500);
   const messages = [
-    { role: 'system', content: `${CHAT_SYSTEM}\n\nPage context:\n<context>\n${context || 'Nothing analyzed yet.'}\n</context>` },
+    { role: 'system', content: `${body?.guardian === true ? GUARDIAN_SYSTEM : CHAT_SYSTEM}\n\nPage context:\n<context>\n${context || 'Nothing analyzed yet.'}\n</context>` },
     ...history,
   ];
 

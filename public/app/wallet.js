@@ -1,10 +1,11 @@
 // The main card and the bank cards behind it. On Home, touching the main card deals the bank cards out; each opens its own page
 // under Accounts with its spending and its rules. Practice data (accounts.js): the screens always say so.
 import { accounts, account, onAccounts, changed, link, unlink, freeze, totals, spentOn, BANKS, SPENDS } from './accounts.js';
+import { openable, openBank } from './bank-window.js';
 import { t, getLang, onLang } from '../i18n.js';
 import { $, h, icon, reduceMotion } from '../shared.js';
 
-export const peso = (n, cents) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'narrowSymbol', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(n);
+export const peso = (n, cents) => n == null ? '' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'narrowSymbol', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(n);
 
 /* ---------- engraving: fine security lines like the ones on banknotes, drawn from formulas ---------- */
 const TAU = Math.PI * 2;
@@ -135,7 +136,7 @@ export function startWallet({ go, onDeal }) {
     $('#acc-rows').replaceChildren(
       pocketed('#/accounts/guardian', 'main', { 'data-finish': design.finish }, 'Guardian', t('acc.mainSub'), totals().have),
       ...accounts().map((a) => pocketed(`#/accounts/${a.id}`, a.bank, { style: `--tint:${BANKS[a.bank].tint}` }, BANKS[a.bank].name, a.controls.frozen ? t('w.isOff') : a.kind === 'credit' ? kindOf(a) : `•••• ${a.last4}`, a.balance, a.controls.frozen)));
-    $('#acc-link').hidden = Object.keys(BANKS).every((b) => account(b) || BANKS[b].live);
+    $('#acc-link').hidden = !choices().length;
   }
 
   /* ---------- Accounts: one card ---------- */
@@ -150,7 +151,7 @@ export function startWallet({ go, onDeal }) {
       h('a', { class: 'back', href: '#/accounts' }, icon('i-back'), h('span', {}, t('app.nav.accounts'))),
       h('div', { class: 'one' },
         h('div', { class: 'one__card' }, face(main ? 'main' : id)),
-        h('div', { class: 'one__head' }, h('h1', { tabindex: '-1' }, main ? t('acc.main') : BANKS[a.bank].name), h('p', { class: 'lead' }, main ? t('acc.mainLead') : `${kindOf(a)}: ${peso(a.balance, true)}`))),
+        h('div', { class: 'one__head' }, h('h1', { tabindex: '-1' }, main ? t('acc.main') : BANKS[a.bank].name), h('p', { class: 'lead' }, main ? t('acc.mainLead') : `${a.balance == null ? `•••• ${a.last4}` : `${kindOf(a)}: ${peso(a.balance, true)}`}`))),
       main && h('section', { class: 'set panel', 'aria-labelledby': 'one-design' }, h('h2', { id: 'one-design' }, t('acc.design')),
         h('div', { class: 'finishes', role: 'group', 'aria-label': t('acc.design') }, FINISHES.map((f) => h('button', { type: 'button', 'aria-pressed': String(f === design.finish), 'data-finish': f, onclick: (e) => { design.finish = f; saveDesign(); changed(); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, h('i'), t(`fin.${f}`)))),
         h('label', { class: 'field' }, h('span', {}, t('acc.name')), h('input', { type: 'text', id: 'card-name', maxlength: 22, autocomplete: 'off', placeholder: t('w.yourName'), value: design.name, oninput: (e) => { design.name = e.target.value.trimStart(); saveDesign(); paint(box.querySelector('.pay'), 'main'); paint(mainCard, 'main'); } }))),
@@ -158,7 +159,7 @@ export function startWallet({ go, onDeal }) {
         h('dl', { class: 'spends' }, spends.map(([k, n]) => h('div', {}, h('dt', {}, t(`sp.${k}`)), h('dd', {}, peso(n)), n > 0 && h('i', { 'aria-hidden': 'true', 'data-kind': k, style: `transform:scaleX(${(n / top).toFixed(3)})` }))))),
       h('section', { class: 'set panel', 'aria-labelledby': 'one-rules' }, h('h2', { id: 'one-rules' }, t('acc.rules')),
         main ? switchRow('r-on', t('r.allOn'), t('r.allOnSub'), !(accounts().length && accounts().every((x) => x.controls.frozen)), (v) => freeze('all', !v))
-          : a.live ? h('div', { class: 'live' }, h('p', {}, t(a.controls.frozen ? 'r.liveOff' : 'r.liveOn')), h('button', { class: 'go', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; freeze(id, !a.controls.frozen); setTimeout(() => shown === id && paintOne(id), a.controls.frozen ? 0 : 12e3); } }, t(a.controls.frozen ? 'g.window.go' : 'r.liveDo')))
+          : a.live ? h('div', { class: 'live' }, h('p', {}, t(a.controls.frozen ? 'r.liveOff' : 'r.liveOn')), h('button', { class: 'go', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; freeze(id, !a.controls.frozen); setTimeout(() => shown === id && paintOne(id), 12e3); } }, t(a.controls.frozen ? 'g.cardOn' : 'r.liveDo')))
           : [switchRow('r-on', t('r.on'), t('r.onSub'), !a.controls.frozen, (v) => freeze(id, !v)),
             switchRow('r-net', t('r.online'), t('r.onlineSub'), a.controls.online, (v) => { a.controls.online = v; changed(); }),
             switchRow('r-far', t('r.abroad'), t('r.abroadSub'), a.controls.abroad, (v) => { a.controls.abroad = v; changed(); }),
@@ -172,17 +173,24 @@ export function startWallet({ go, onDeal }) {
 
   /* ---------- linking a (practice) account ---------- */
   const sheet = $('#link'), sheetIn = $('#link-in');
+  /** Banks still to add: with the helper, the ones it can really open; without it, practice accounts. */
+  const real = () => openable().length > 0;
+  function choices() { return real() ? openable().filter((b) => BANKS[b.id] && !accounts().some((a) => a.live && a.bank === b.id)).map((b) => b.id) : Object.keys(BANKS).filter((b) => !BANKS[b].live && !accounts().some((a) => a.bank === b)); }
   function chooseBank() {
-    sheetIn.replaceChildren(h('h2', { id: 'link-title', tabindex: '-1' }, t('ln.title')), h('p', {}, t('ln.sub')),
-      h('ul', { class: 'banks' }, Object.entries(BANKS).filter(([id, b]) => !account(id) && !b.live).map(([id, b]) => h('li', {}, h('button', { type: 'button', class: 'arow', onclick: () => confirmBank(id) }, h('span', { class: 'arow__card', style: `--tint:${b.tint}` }), h('b', { class: 'mv__main' }, b.name), icon('i-chevron'))))),
+    sheetIn.replaceChildren(h('h2', { id: 'link-title', tabindex: '-1' }, t('ln.title')), h('p', {}, t(real() ? 'ln.subReal' : 'ln.sub')),
+      h('ul', { class: 'banks' }, choices().map((id) => [id, BANKS[id]]).map(([id, b]) => h('li', {}, h('button', { type: 'button', class: 'arow', onclick: () => confirmBank(id) }, h('span', { class: 'arow__card', style: `--tint:${b.tint}` }), h('b', { class: 'mv__main' }, b.name), icon('i-chevron'))))),
       h('button', { class: 'btn btn--quiet', type: 'button', onclick: () => sheet.close() }, t('home.cancel')));
   }
   function confirmBank(id) {
     const name = BANKS[id].name;
     sheetIn.replaceChildren(h('h2', { id: 'link-title', tabindex: '-1' }, t('ln.ok', { bank: name })),
-      h('ul', { class: 'ticks' }, [1, 2, 3].map((n) => h('li', {}, icon(n === 3 ? 'i-shield' : 'i-tick'), h('span', {}, t(`ln.${n}`))))),
-      h('p', { class: 'aside-note' }, t('ln.demo', { bank: name })),
-      h('div', { class: 'sheet__do' }, h('button', { class: 'go', type: 'button', onclick: () => { link(id); sheet.close(); go(`#/accounts/${id}`); } }, t('ln.go')), h('button', { class: 'btn btn--quiet', type: 'button', onclick: chooseBank }, t('app.back'))));
+      h('ul', { class: 'ticks' }, [1, 2, 3].map((n) => h('li', {}, icon(n === 3 ? 'i-shield' : 'i-tick'), h('span', {}, t(real() && n === 1 ? 'ln.real1' : `ln.${n}`))))),
+      h('p', { class: 'aside-note' }, t(real() ? (id === 'practica' ? 'ln.practice' : 'ln.realNote') : 'ln.demo', { bank: name })),
+      h('div', { class: 'sheet__do' }, h('button', { class: 'go', type: 'button', onclick: () => { if (real()) { openBank(id); return opened(name); } sheet.close(); link(id); go(`#/accounts/${id}`); } }, t(real() ? 'ln.goReal' : 'ln.go')), h('button', { class: 'btn btn--quiet', type: 'button', onclick: chooseBank }, t('app.back'))));
+    $('#link-title').focus();
+  }
+  function opened(name) {
+    sheetIn.replaceChildren(h('h2', { id: 'link-title', tabindex: '-1' }, t('ln.opened', { bank: name })), h('p', {}, t('ln.openedSub')), h('div', { class: 'sheet__do' }, h('button', { class: 'go', type: 'button', onclick: () => sheet.close() }, t('al.ok'))));
     $('#link-title').focus();
   }
   const openLink = () => { chooseBank(); sheet.showModal(); };

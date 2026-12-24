@@ -60,8 +60,8 @@ export async function analyze(kind, content) {
 }
 
 /** Streams the assistant's answer; onText gets the whole answer so far. Resolves with the final text. */
-export async function streamChat(messages, context, onText) {
-  const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, context }) });
+export async function streamChat(messages, context, onText, extra = {}) {
+  const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, context, ...extra }) });
   if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || t('chat.down'));
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = '', answer = '';

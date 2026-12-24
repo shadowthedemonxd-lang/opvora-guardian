@@ -1,16 +1,17 @@
-// OPVORA app (beta). The 3D Guardian lives on every main screen: it watches (home), reads (check) and gives the verdict. Routes: #/home, #/accounts[/id], #/check, #/result, #/history[/id], #/assistant, #/help, #/settings.
+// OPVORA app (beta). The 3D Guardian lives on every main screen: it watches (home), reads (check) and gives the verdict. Routes: #/home, #/accounts[/id], #/check, #/result, #/history[/id], #/chat, #/help, #/settings.
 import { GUIDES, RULES_ES } from './strings.js';
 import { startHome, rise } from './home.js';
+import { startChat } from './chat.js';
 import { startDepth } from './depth.js';
 import { startWallet, engrave, DESIGN_KEY } from './wallet.js';
 import { art } from './art.js';
 import { t, getLang, onLang } from '../i18n.js';
-import { $, h, icon, sevLabel, analyze, streamChat, md, initPrefs, EXAMPLES, EX_LABEL } from '../shared.js';
+import { $, h, icon, sevLabel, analyze, initPrefs, EXAMPLES, EX_LABEL } from '../shared.js';
 
 initPrefs();
 
 /* ---------- the 3D Guardian: an extra, never a requirement ---------- */
-let guardian = null, home = null, wallet = null;
+let guardian = null, home = null, wallet = null, chat = null;
 /** Fetched after the app is already usable, so a slow phone never waits for it. */
 async function wakeGuardian() {
   try {
@@ -66,31 +67,31 @@ function confirmButton(btn, labelKey, confirmKey, action) {
 }
 
 /* ---------- router ---------- */
-const VIEWS = ['home', 'accounts', 'check', 'result', 'history', 'assistant', 'help', 'settings'];
+const VIEWS = ['home', 'accounts', 'check', 'result', 'history', 'chat', 'help', 'settings'];
 let current = null, booted = false, shown = null; // shown: the entry on the verdict screen
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
-  let view = VIEWS.includes(name) ? name : 'home';
+  let view = name === 'assistant' ? 'chat' : VIEWS.includes(name) ? name : 'home'; // assistant: its old address
   if (view === 'result' && !shown) view = 'check';
   const key = `${view}/${arg || ''}`, changed = key !== current;
   current = key;
   hush();
   cancelCheck();
   document.querySelectorAll('[data-view]').forEach((s) => { s.hidden = s.dataset.view !== view; });
-  const tab = { result: 'check', history: 'check', assistant: 'help' }[view] || view;
+  const tab = { result: 'check', history: 'check' }[view] || view;
   document.querySelectorAll('[data-route]').forEach((a) => { if (a.dataset.route === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   delete document.body.dataset.tone;
   if (view === 'result') renderVerdict($('#result'), shown);
   if (view === 'check') paintInput();
   if (view === 'history') showHistory(arg);
   if (view === 'settings') paintSettings();
-  if (view === 'assistant') growInput();
+  if (view === 'chat') chat?.shown();
   if (view === 'home') home?.shown(); else wallet?.close();
   if (view === 'accounts') wallet?.show(arg);
   if (view === 'check') { rise($('#check-title'), t('home.title')); guardian?.mood('calm'); }
   if (view !== 'home') guardian?.clear();
   document.body.dataset.at = view;
-  if (['accounts', 'history', 'assistant', 'help', 'settings'].includes(view) && !arg) guardian?.mood('calm');
+  if (['accounts', 'history', 'chat', 'help', 'settings'].includes(view) && !arg) guardian?.mood('calm');
   toWorld();
   document.title = `${t(`app.title.${view}`)} · OPVORA`;
   if (changed && booted) {
@@ -353,65 +354,15 @@ function showHistory(id) {
 function clearHistory() { hist = []; saveHist(); route(); }
 confirmButton(histClear, 'app.hist.clear', 'app.hist.confirm', clearHistory);
 
-/* ---------- ask ---------- */
-const log = $('#asst-log'), aForm = $('#asst-form'), aInput = $('#asst-input'), aSend = $('#asst-send'), suggest = $('#asst-suggest');
-const convo = [];
-let busy = false;
-
-function growInput() { aInput.style.height = 'auto'; aInput.style.height = `${aInput.scrollHeight + 4}px`; }
-const aiRow = (bubble) => h('div', { class: 'row row--ai' }, h('span', { class: 'chat__avatar', 'aria-hidden': 'true' }, icon('i-logo')), bubble);
-function resetChat() {
-  if (busy) return;
-  convo.length = 0;
-  log.replaceChildren(aiRow(h('div', { class: 'msg msg--ai' }, t('app.asst.greeting'))));
-  suggest.hidden = false;
+/* ---------- chat ---------- */
+// What the AI may see besides the cards: this browser's own checks, labelled as real. Never the console demo.
+function checks() {
+  const recent = keepHistory() ? hist.slice(0, 4) : lastCheck ? [lastCheck] : [], lines = [];
+  if (lastCheck) lines.push(`Text of the most recent link or message they checked: ${lastCheck.content.slice(0, 500)}`);
+  if (recent.length) lines.push('Their own recent checks (real results, newest first):', ...recent.map((e) => `- ${e.kind === 'url' ? 'Link' : 'Message'} rated ${e.r.severity} (${e.r.risk_score}/100): "${e.r.title}". ${e.r.summary}`));
+  return lines;
 }
-// What the assistant may see: this browser's own checks, labelled as real. Never the console demo.
-// The server keeps only the first 2500 characters, so language and the latest check text go first.
-function context() {
-  const recent = keepHistory() ? hist.slice(0, 6) : lastCheck ? [lastCheck] : [];
-  const lines = ['The user may be an older or non-technical person who is worried: use very short sentences, everyday words and at most 4 steps.'];
-  if (getLang() === 'es') lines.push('The user is reading the app in Spanish; answer in Mexican Spanish unless they write in another language.');
-  if (lastCheck) lines.push(`Text of the most recent check: ${lastCheck.content.slice(0, 600)}`);
-  lines.push(recent.length
-    ? "The user's own recent checks in this browser (real results, newest first):\n" + recent.map((e) => `- ${e.kind === 'url' ? 'Link' : 'Message'} rated ${e.r.severity} (${e.r.risk_score}/100): "${e.r.title}". ${e.r.summary}`).join('\n')
-    : 'The user has not checked anything in this browser yet.');
-  return lines.join('\n');
-}
-async function send(text) {
-  text = text.trim();
-  if (!text || busy) return;
-  busy = true;
-  aSend.disabled = true;
-  log.setAttribute('aria-busy', 'true');
-  aInput.value = '';
-  growInput();
-  suggest.hidden = true;
-  log.append(h('div', { class: 'row row--user' }, h('div', { class: 'msg msg--user' }, text)));
-  convo.push({ role: 'user', content: text });
-  const bubble = h('div', { class: 'msg msg--ai' }, h('span', { class: 'typing', 'aria-label': t('chat.typing') }, h('i'), h('i'), h('i')));
-  log.append(aiRow(bubble));
-  log.scrollTop = log.scrollHeight;
-  try {
-    const answer = await streamChat(convo, context(), (so) => { bubble.innerHTML = md(so); bubble.classList.add('cursor'); log.scrollTop = log.scrollHeight; });
-    convo.push({ role: 'assistant', content: answer });
-  } catch (err) {
-    convo.pop();
-    bubble.classList.add('msg--err');
-    bubble.textContent = err.message;
-  } finally {
-    bubble.classList.remove('cursor');
-    log.removeAttribute('aria-busy');
-    busy = false;
-    aSend.disabled = false;
-  }
-}
-function askAbout(prompt) { go('#/assistant'); send(prompt); }
-aForm.addEventListener('submit', (e) => { e.preventDefault(); send(aInput.value); });
-aInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(aInput.value); } });
-aInput.addEventListener('input', growInput);
-suggest.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) send(b.textContent); });
-$('#asst-clear').addEventListener('click', () => { resetChat(); aInput.focus(); });
+const askAbout = (prompt) => chat.ask(prompt);
 
 /* ---------- it already happened ---------- */
 const GUIDE_ART = [['link', 'nu'], ['password', 'main'], ['code', 'hsbc'], ['threat', 'santander'], ['money', 'banorte'], ['account', 'azteca']]; // in the order of GUIDES
@@ -434,7 +385,7 @@ const paintNote = () => { $('#check-note').textContent = t(keepHistory() ? 'home
 keepBox.addEventListener('change', () => { store.set(KEYS.keep, keepBox.checked); paintNote(); paintSettings(); });
 confirmButton($('#set-clear'), 'app.set.clearBtn', 'app.set.confirm', clearHistory);
 confirmButton($('#set-reset'), 'app.set.resetBtn', 'app.set.confirm', () => {
-  for (const k of [...Object.values(KEYS), 'opvora-welcomed', 'opvora-theme', 'opvora-lang', 'opvora-text', 'opvora-auto', DESIGN_KEY]) try { localStorage.removeItem(k); } catch { /* storage blocked */ }
+  for (const k of [...Object.values(KEYS), 'opvora-welcomed', 'opvora-theme', 'opvora-lang', 'opvora-text', 'opvora-auto', 'opvora-bills', 'opvora-night', DESIGN_KEY]) try { localStorage.removeItem(k); } catch { /* storage blocked */ }
   location.replace('/app/#/home');
   location.reload();
 });
@@ -452,13 +403,13 @@ document.querySelectorAll('[data-size-set]').forEach((b) => b.addEventListener('
 /* ---------- language, start ---------- */
 wallet = startWallet({ go, onDeal: toWorld });
 startDepth({ card: wallet.mainCard, onScroll: (v) => guardian?.scroll(v) });
-home = startHome({ guardian: () => guardian, isHome: () => !viewEl('home').hidden && !$('#alert').open, attachHome: toWorld });
-onLang(() => { renderExamples(); paintNote(); paintStatus(); tell(noticeKey); if (!convo.length) resetChat(); renderGuides(); route(); });
+home = startHome({ guardian: () => guardian, isHome: () => !viewEl('home').hidden && !$('#alert').open, attachHome: toWorld, chat: () => chat });
+chat = startChat({ guard: home.guard, checks, go });
+onLang(() => { renderExamples(); paintNote(); paintStatus(); tell(noticeKey); renderGuides(); route(); });
 renderExamples();
 paintNote();
 paintStatus();
 paintSize();
-resetChat();
 renderGuides();
 route();
 booted = true;

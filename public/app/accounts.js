@@ -5,6 +5,7 @@
 export const BANKS = {
   bbva: { name: 'BBVA', tint: '#1f4f86' }, santander: { name: 'Santander', tint: '#96393a' }, nu: { name: 'Nu', tint: '#6a4691' },
   banorte: { name: 'Banorte', tint: '#6d4650' }, hsbc: { name: 'HSBC', tint: '#4c5965' }, azteca: { name: 'Banco Azteca', tint: '#2b6b55' },
+  banamex: { name: 'Banamex', tint: '#2d5a78' }, scotiabank: { name: 'Scotiabank', tint: '#8a3f4a' }, inbursa: { name: 'Inbursa', tint: '#3f4f7a' }, banregio: { name: 'Banregio', tint: '#7a5230' },
   practica: { name: 'Banco de Práctica', tint: '#3c6473', live: true }, // read from the helper's bank window, never chosen from the list
 };
 export const SPENDS = ['food', 'home', 'move', 'shop'];
@@ -16,6 +17,7 @@ const make = (bank, kind, last4, balance, [food, home, move, shop]) => ({ id: ba
 const SAMPLES = {
   bbva: ['debit', '4821', 16210.4, [3120, 1894, 412, 760]], santander: ['debit', '0937', 8108, [1240, 2310, 96, 0]], nu: ['credit', '5516', 3480, [0, 299, 540, 2641]],
   banorte: ['debit', '7704', 5260.75, [880, 0, 310, 420]], hsbc: ['credit', '2268', 1935, [410, 0, 0, 1525]], azteca: ['debit', '6143', 2750, [640, 350, 120, 0]],
+  banamex: ['debit', '3391', 6420.3, [910, 640, 205, 380]], scotiabank: ['credit', '8052', 2210, [330, 0, 480, 1400]], inbursa: ['debit', '1476', 3890, [520, 410, 0, 260]], banregio: ['debit', '9627', 4175.5, [700, 280, 190, 150]],
 };
 let list = ['bbva', 'santander', 'nu'].map((b) => make(b, ...SAMPLES[b]));
 
@@ -25,11 +27,16 @@ export const changed = () => listeners.forEach((fn) => fn());
 export const accounts = () => list;
 export const account = (id) => list.find((a) => a.id === id);
 export function link(bank) { if (!account(bank) && SAMPLES[bank]) { list = [...list, make(bank, ...SAMPLES[bank])]; changed(); } }
-/** An account seen in the helper's bank window. Its card is turned off there, by pressing the bank's own button. */
-export function addLive(bank, c) { list = [...list, { ...make(bank, c.kind, c.last4, c.balance, [0, 0, 0, 0]), live: true }]; list.at(-1).controls.frozen = !c.on; changed(); }
+/** One bank can have several cards in its window. */
+export const liveId = (bank, last4) => `${bank}-${last4}`;
+/** A card seen in the helper's bank window, in place of the practice account of that bank. It is turned on and off there, by pressing the bank's own button. balance null = the page didn't say it clearly. */
+export function addLive(bank, c) { list = [...list.filter((a) => a.live || a.bank !== bank), { ...make(bank, c.kind, c.last4, c.balance, [0, 0, 0, 0]), id: liveId(bank, c.last4), live: true }]; list.at(-1).controls.frozen = c.on === false; changed(); }
 let live = () => {};
 export const onFreezeLive = (fn) => { live = fn; };
-export function unlink(id) { list = list.filter((a) => a.id !== id); changed(); }
+let close = () => {};
+export const onCloseLive = (fn) => { close = fn; };
+/** Unlinking a real bank ends its window too, so all its cards go. */
+export function unlink(id) { const gone = account(id); if (gone?.live) close(gone.bank); list = list.filter((a) => (gone?.live ? !(a.live && a.bank === gone.bank) : a.id !== id)); changed(); }
 export function freeze(which, on) { list.forEach((a) => { if (which !== 'all' && a.id !== which) return; if (!a.live) a.controls.frozen = on; else if (a.controls.frozen !== on) live(a, on); }); changed(); }
 export function pay(a, merchant, amount) { a.balance += a.kind === 'credit' ? amount : -amount; a.spent[KIND_OF[merchant] || 'shop'] += amount; changed(); }
 

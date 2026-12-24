@@ -12,15 +12,29 @@ Research of 24 December 2026. Not legal advice; prices and conditions have to co
 
 ## The bank window: Guardian clicks, the person signs in
 
-Built 24 December 2026 in `helper/`, working with a practice bank; no real bank yet.
+Built 24 December 2026 in `helper/`, working with a practice bank. The windows of six real banks can be opened from the app (Accounts, Link an account), but **nobody has signed in to a real one yet**, so reading them and turning their cards off is unproven.
 
 A small program on the person's computer opens an ordinary Chrome window. They sign in there themselves, on the bank's own page. Guardian reads the movements and, when they say "that wasn't me", presses the bank's own "turn card off" button. OPVORA never receives the password, which answers the biggest objection below.
 
 - **Fixed steps, no AI, for the clicks.** Free, instant and always the same. The AI plugs in on top through MCP (`npm run helper:mcp`): `list_accounts`, `list_movements`, `turn_card_off`, `show_bank_window`.
-- **It can only press "turn off" buttons**, only on the bank's own address. It has no code to type, move money or turn a card back on. Success is announced only when the bank's page says so.
+- **Alone, it can only press "turn off" buttons**, only on the bank's own address. It presses "turn on" only when the person says so in the app or the chat; the AI has no way to do it (no MCP tool, and in the chat it can only offer a button). It has no code to type or move money. Success is announced only when the bank's page says so.
 - **It does not hide that it is automatic**, and does not get around captchas or time limits. A bank may refuse it.
 
 - **It decides alone.** When it is sure (score of 80 or more), or it is between midnight and 6, it turns the card off first and tells the person after. Otherwise it asks and waits one minute; no answer counts as no. This runs in the helper, so it works with the app closed (`helper/watch.js`). The person can switch it off in Settings. A card turned off can be turned back on; stolen money often can't be got back.
+
+- **It writes to the person.** Everything it did waits in the chat, with a notice on whatever screen is open, and a Mac notification if the app is closed (no amounts, it can show on a locked screen). "It was me" turns the card on again and that shop is not stopped for a week. Bills they announce ("light 1,200 every month") go through, up to 15% over.
+- **It notices when someone else is dictating.** "The bank told me to unlock it" keeps the card off and tells the person to hang up.
+- **Night lock.** Cards off at bedtime, once; in the morning it asks before turning them on.
+
+### Real banks so far
+
+| Bank | Its public page in Guardian's window | Reading and turning off, signed in |
+|---|---|---|
+| BBVA, Banamex, HSBC, Scotiabank, Inbursa, Banregio | Opens | Not tried |
+| Santander, Banorte, Banco Azteca, BanCoppel | Refused in a test (hidden window). Not worked around | - |
+| Nu | Opens, but it is app-first: no customer area was found on its page | - |
+
+They share one general reader (`helper/banks/any.js`) that looks for the words a person would look for. If it is not sure which button belongs to which card, it presses nothing and says so. A bank that needs its own steps gets a file like `practica.js`. Movements only show up if the bank's page refreshes them by itself.
 
 What it cannot do:
 
@@ -47,7 +61,7 @@ Google Play's accessibility policy forbids apps that plan and act by themselves,
 |---|---|---|
 | Bank window on a computer | Only while the bank keeps the session open, usually minutes | Computer on |
 | Android with the bank's app | No, the app asks for a fingerprint | Someone awake |
-| **Night lock**: cards turned off at bedtime with one fingerprint, on again in the morning | **Yes, with any bank that has the button** | A habit; charges in the night are refused, some monthly payments may still pass |
+| **Night lock** (built, for cards in the bank window and practice cards): cards turned off at bedtime, on a phone with one fingerprint, on again in the morning | **Yes, with any bank that has the button** | A habit; charges in the night are refused, some monthly payments may still pass |
 | **Guardian's own card** | **Yes, and it refuses the charge itself** | A card issuer, a registered company |
 | The bank's agreement | Yes | The bank |
 

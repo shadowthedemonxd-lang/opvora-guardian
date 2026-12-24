@@ -7,7 +7,7 @@ export const HOLD_AT = 60;
 /**
  * event: { type: 'payment'|'login', amount?, merchant?, hour, km, device?, person?, city?, recent? }
  *   km = distance from where the person usually is; recent = payments in the last 10 minutes
- * habits: { usual, merchants: [], devices: [], trusted: [{ name, city }] }
+ * habits: { usual, merchants: [], devices: [], trusted: [{ name, city }], bills: [] }; bills = spending the person said is coming, see `expected`
  * pass: null | { why: 'shopping'|'travel', until } what the person told the Guardian
  * Returns { score, reasons: [{ id, n? }], hold, trusted? }
  */
@@ -25,6 +25,8 @@ export function assess(event, habits, pass = null, now = Date.now()) {
     if (!habits.devices.includes(event.device)) add('device', 25);
     if (night) add('night', 15);
   } else {
+    const bill = expected(event, habits, now);
+    if (bill && !(event.km >= 300 && active !== 'travel')) return { score: 0, reasons: [{ id: 'expected' }], hold: false, bill: bill.id };
     const times = Math.round(event.amount / habits.usual);
     // "I'm shopping" covers bigger and more frequent payments, but never one that is wildly out of scale
     if (times >= 20) add('amount', 45, times);
@@ -38,6 +40,26 @@ export function assess(event, habits, pass = null, now = Date.now()) {
   }
   score = Math.min(100, score);
   return { score, reasons, hold: score >= HOLD_AT };
+}
+
+/**
+ * The bill the person announced that this payment matches, if any.
+ * bill: { id, name, words: [], amount|null, monthly, until, shop? } where shop = that exact shop ("it was me"), words = any of them in the shop's name.
+ * It covers up to 15% more than the amount they said; without an amount, never something wildly out of scale.
+ */
+export function expected(event, habits, now = Date.now()) {
+  const name = `${event.merchant} ${event.text || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return (habits.bills || []).find((b) => b.until > now && (b.shop ? b.shop === event.merchant : b.words.some((w) => new RegExp(`\\b${w}\\b`).test(name)))
+    && (b.amount ? event.amount <= b.amount * 1.15 : event.amount < habits.usual * 20));
+}
+
+/** Night lock. night: { on, from: '23:00', to: '07:00' }. Returns which night it is (the date it began), or null when it is not night. */
+export function nightOf(night, now = new Date()) {
+  if (!night?.on || !/^\d\d:\d\d$/.test(night.from) || !/^\d\d:\d\d$/.test(night.to) || night.from === night.to) return null;
+  const at = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, late = at >= night.from, early = at < night.to;
+  if (night.from < night.to ? !(late && early) : !(late || early)) return null;
+  const began = new Date(now); if (night.from > night.to && !late) began.setDate(began.getDate() - 1);
+  return `${began.getFullYear()}-${began.getMonth() + 1}-${began.getDate()}`;
 }
 
 /** At or above this, Guardian doesn't wait for an answer. */

@@ -30,12 +30,14 @@
         <span class="brand__word">OPVORA</span>
       </a>
       <span class="beta" data-version>Beta 0.1.0</span>
+      <a class="gear" href="#/settings" data-route="settings" aria-label="Settings" data-i18n-attr="aria-label:app.nav.settings"><svg aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg></a>
       <nav class="appnav" aria-label="App" data-i18n-attr="aria-label:app.navLabel">
         <a href="#/home" data-route="home"><svg aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span data-i18n="app.nav.home">Home</span></a>
         <a href="#/accounts" data-route="accounts"><svg aria-hidden="true"><use href="/icons.svg#i-card"/></svg><span data-i18n="app.nav.accounts">Accounts</span></a>
+        <a href="#/chat" data-route="chat"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span data-i18n="app.nav.chat">Chat</span><b class="new" id="chat-new" role="img" hidden></b></a>
         <a href="#/check" data-route="check"><svg aria-hidden="true"><use href="/icons.svg#i-search"/></svg><span data-i18n="app.nav.check">Check</span></a>
         <a href="#/help" data-route="help"><svg aria-hidden="true"><use href="/icons.svg#i-aid"/></svg><span data-i18n="app.nav.help">Help</span></a>
-        <a href="#/settings" data-route="settings"><svg aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg><span data-i18n="app.nav.settings">Settings</span></a>
+        <a class="only-wide" href="#/settings" data-route="settings"><svg aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg><span data-i18n="app.nav.settings">Settings</span></a>
       </nav>
       <div class="side__foot">
         <span class="status" data-ai-status role="status" hidden><span class="dot" aria-hidden="true"></span><span></span></span>
@@ -44,6 +46,11 @@
     </div>
 
   <main id="main" tabindex="-1">
+    <!-- Guardian tells what it did, over whatever screen is open. The conversation has the rest -->
+    <div class="told" id="told" role="status" hidden>
+      <a href="#/chat"><span class="chat__avatar" aria-hidden="true"><svg><use href="/icons.svg#i-logo"/></svg></span><span><b id="told-title"></b><span id="told-sub"></span></span></a>
+      <button class="btn btn--quiet btn--icon" id="told-close" type="button" aria-label="Close" data-i18n-attr="aria-label:c.close"><svg aria-hidden="true"><use href="/icons.svg#i-close"/></svg></button>
+    </div>
     <!-- Home: how things are, the main card, what just happened (practice accounts) -->
     <section class="view" data-view="home" aria-labelledby="g-title">
       <div class="hall">
@@ -97,6 +104,13 @@
           <h2 id="trust-title" data-i18n="g.trust">People you trust</h2>
           <p class="panel__note" data-i18n="g.trustBody">They can sign in from far away. Anyone else gets stopped.</p>
           <ul class="trust__list" id="g-trust"></ul>
+        </section>
+        <section class="set panel trust" aria-labelledby="bills-title">
+          <h2 id="bills-title" data-i18n="bl.title">Spending Guardian expects</h2>
+          <p class="panel__note" data-i18n="bl.body">Tell it what is coming and it won’t turn your card off for that.</p>
+          <ul class="trust__list" id="g-bills"></ul>
+          <p id="g-nobills" data-i18n="bl.none">Nothing yet.</p>
+          <button class="btn btn--line" id="g-addbill" type="button" data-i18n="bl.add">Tell Guardian about a bill</button>
         </section>
         <p class="demo" data-i18n="g.demo">Practice accounts with pretend money. No real bank is connected yet.</p>
       </div>
@@ -161,26 +175,27 @@
     </section>
 
     <!-- Ask -->
-    <section class="view" data-view="assistant" hidden>
+    <section class="view" data-view="chat" hidden>
       <div class="wrap page page--chat">
-        <div class="page__row">
+        <header class="chathead">
+          <h1 tabindex="-1" data-i18n="c.title">Talk to Guardian</h1>
           <button class="btn btn--quiet btn--sm" id="asst-clear" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-reset"/></svg><span data-i18n="app.asst.new">Start over</span></button>
-        </div>
-        <h1 tabindex="-1" data-i18n="app.asst.title">Ask a question</h1>
+        </header>
         <div class="convo">
-          <div class="chat__log" id="asst-log" aria-live="polite"></div>
+          <div class="chat__log" id="asst-log" role="log" aria-live="polite" tabindex="0" aria-label="Messages" data-i18n-attr="aria-label:c.log"></div>
           <div class="chat__suggest" id="asst-suggest">
-            <button type="button" data-i18n="chat.q2">Someone is threatening me online. What do I do?</button>
+            <button type="button" data-i18n="c.q1">My light bill of $1,200 is coming</button>
             <button type="button" data-i18n="app.asst.q2">Someone says they are from my bank. Is it true?</button>
-            <button type="button" data-i18n="chat.q3">How do I turn on 2-step verification?</button>
+            <button type="button" data-i18n="c.q3">Turn off all my cards</button>
+            <button type="button" data-i18n="c.q4">Good night</button>
           </div>
           <form class="chat__form" id="asst-form">
-            <label class="sr-only" for="asst-input" data-i18n="chat.inputLabel">Message the assistant</label>
-            <textarea id="asst-input" rows="1" autocomplete="off" maxlength="1500" placeholder="Write your question…" data-i18n-attr="placeholder:app.asst.placeholder"></textarea>
+            <label class="sr-only" for="asst-input" data-i18n="c.input">Message Guardian</label>
+            <textarea id="asst-input" rows="1" autocomplete="off" maxlength="1500" placeholder="Write to Guardian…" data-i18n-attr="placeholder:c.placeholder"></textarea>
             <button class="btn btn--lichen btn--icon" id="asst-send" type="submit" aria-label="Send" data-i18n-attr="aria-label:chat.send"><svg aria-hidden="true"><use href="/icons.svg#i-send"/></svg></button>
           </form>
         </div>
-        <p class="small" data-i18n="app.asst.hint">Never share passwords or codes here. The assistant can be wrong; in an emergency, call 911.</p>
+        <p class="small" data-i18n="c.hint">Never write passwords or codes here. Guardian can be wrong. In an emergency, call 911.</p>
       </div>
     </section>
 
@@ -195,7 +210,7 @@
           <a href="tel:088"><svg aria-hidden="true"><use href="/icons.svg#i-phone"/></svg><b>088</b><span data-i18n="sos.088">Policía Cibernética, online threats and extortion</span></a>
         </div>
         <div class="guides" id="guides"></div>
-        <a class="askme" href="#/assistant"><span class="chat__avatar" aria-hidden="true"><svg><use href="/icons.svg#i-logo"/></svg></span><span class="askme__say"><b data-i18n="home.ask">Ask a question</b><span data-i18n="home.askBody">I answer in simple words</span></span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></a>
+        <a class="askme" href="#/chat"><span class="chat__avatar" aria-hidden="true"><svg><use href="/icons.svg#i-logo"/></svg></span><span class="askme__say"><b data-i18n="home.ask">Ask a question</b><span data-i18n="home.askBody">I answer in simple words</span></span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></a>
       </div>
     </section>
 
@@ -225,6 +240,11 @@
             <div class="set__row">
               <div class="set__text"><h3 id="auto-label" data-i18n="app.set.auto">Act without asking me</h3><p id="auto-desc" data-i18n="app.set.autoBody">If a charge is clearly wrong, or you don’t answer in a minute, Guardian turns the card off by itself. You can turn it back on whenever you want.</p></div>
               <input class="switch" type="checkbox" role="switch" id="set-auto" aria-labelledby="auto-label" aria-describedby="auto-desc">
+            </div>
+            <div class="set__row">
+              <div class="set__text"><h3 id="night-label" data-i18n="app.set.night">Turn my cards off at night</h3><p id="night-desc" data-i18n="app.set.nightBody">Nobody can use them while you sleep. In the morning Guardian asks you before turning them on. Payments that are charged at night will be refused.</p>
+                <div class="hours" id="night-hours" hidden><label><span data-i18n="app.set.from">From</span><input type="time" id="night-from"></label><label><span data-i18n="app.set.to">To</span><input type="time" id="night-to"></label></div></div>
+              <input class="switch" type="checkbox" role="switch" id="set-night" aria-labelledby="night-label" aria-describedby="night-desc">
             </div>
           </section>
 

@@ -19,4 +19,5 @@ export default {
     await press(page.getByRole('button', { name: `Apagar tarjeta ${last4}` }));
     await press(page.getByRole('button', { name: 'Sí, apagar' }));
   },
+  on: (page, last4, press) => press(page.getByRole('button', { name: `Prender tarjeta ${last4}` })),
 };

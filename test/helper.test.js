@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { mayPress, onBank, refuse, masked, money } from '../helper/rules.js';
+import { mayPress, mayPressOn, onBank, refuse, masked, money } from '../helper/rules.js';
 
 test('only buttons that turn a card off may be pressed', () => {
   for (const ok of ['Apagar tarjeta 4417', 'Sí, apagar', 'Turn off card', 'Bloqueo temporal']) assert.ok(mayPress(ok), ok);
   for (const no of ['Prender tarjeta', 'Transferir', 'Apagar y transferir', 'Pagar', 'Desbloquear', 'Bloquear', 'Cancelar tarjeta', 'Continuar', '', 'Apagar límite', `Apagar ${'x'.repeat(80)}`]) assert.ok(!mayPress(no), no);
 });
+test('turning on is its own short list, and never covers purchases abroad or limits', () => {
+  for (const ok of ['Prender tarjeta 4417', 'Sí, prender', 'Encender tarjeta', 'Turn on card']) assert.ok(mayPressOn(ok), ok);
+  for (const no of ['Apagar tarjeta', 'Encender compras internacionales', 'Prender y transferir', 'Desbloquear', 'Activar tarjeta nueva', 'Continuar', '']) assert.ok(!mayPressOn(no), no);
+});
 test('only the bank’s own address counts as the bank', () => {
   const hosts = ['www.bbva.mx'];
-  assert.ok(onBank('https://www.bbva.mx/tarjetas', hosts));
+  assert.ok(onBank('https://www.bbva.mx/tarjetas', hosts)); assert.ok(onBank('https://portal.bbva.mx/', ['bbva.mx'])); assert.ok(!onBank('https://notbbva.mx/', ['bbva.mx']));
   for (const no of ['http://www.bbva.mx/', 'https://www.bbva.mx.evil.com/', 'https://evil.com/www.bbva.mx', 'https://www.bbva.mx@evil.com/', 'about:blank', '']) assert.ok(!onBank(no, hosts), no);
 });
 test('the helper answers only the Guardian page with the key', () => {

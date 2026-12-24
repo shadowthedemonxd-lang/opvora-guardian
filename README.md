@@ -73,7 +73,7 @@ npm run deploy
 
 Third-party software, fonts and the AI model keep their own licenses; see [NOTICE](NOTICE). Built with Llama. Llama 3.3 is licensed under the Llama 3.3 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
 
-## The bank window (beta, practice bank only)
+## The bank window (beta, proven only with the practice bank)
 
 With `npm run dev` running and Google Chrome installed:
 
@@ -81,4 +81,4 @@ With `npm run dev` running and Google Chrome installed:
 npm run helper
 ```
 
-It opens a practice bank and the app. Sign in to the bank with the details on its page, press "Cargo raro", and Guardian asks. Details and limits: [docs/bank-control.md](docs/bank-control.md).
+It opens a practice bank and the app. Sign in to the bank with the details on its page, press "Cargo raro", and Guardian turns the card off by itself and tells you in the chat, where "it was me" turns it on again. Under Accounts, "Link an account" opens the page of a real bank (BBVA, Banamex, HSBC, Scotiabank, Inbursa, Banregio); none has been tried with a real account yet. Details and limits: [docs/bank-control.md](docs/bank-control.md).
