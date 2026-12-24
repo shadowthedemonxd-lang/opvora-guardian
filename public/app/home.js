@@ -4,6 +4,7 @@ import { assess, refusedBy, understand } from './guard.js';
 import { accounts, account, freeze, pay, onAccounts, BANKS } from './accounts.js';
 import { peso, engrave } from './wallet.js';
 import { art } from './art.js';
+import { asleep, showWindow, turnOff, watch } from './bank-window.js';
 import { t, getLang, onLang } from '../i18n.js';
 import { $, h, icon, reduceMotion } from '../shared.js';
 
@@ -43,22 +44,23 @@ const TRIALS = {
 export function startHome({ guardian, isHome, attachHome }) {
   const title = $('#g-title'), sub = $('#g-sub'), reset = $('#g-reset'), dialog = $('#alert'), bodyBox = $('#alert-body');
   let pass = null, busy = false, checked = 128, turn = 0;
-  const live = () => accounts().filter((a) => !a.controls.frozen), off = () => accounts().filter((a) => a.controls.frozen);
+  const live = () => accounts().filter((a) => !a.controls.frozen && !a.live), off = () => accounts().filter((a) => a.controls.frozen);
   const now = Date.now();
   let feed = [['coffee', 74, 'coin', 26, 'nu'], ['bus', 38, 'bus', 71, 'bbva'], ['market', 486, 'bag', 190, 'bbva'], ['light', 640, 'bolt', 320, 'santander']].map(([k, a, i, min, bank]) => ({ key: k, amount: a, icon: i, at: now - min * 6e4, state: 'ok', bank }));
 
   /* ---------- paint ---------- */
-  const mood = () => (off().length ? 'careful' : pass ? 'relaxed' : 'calm');
+  const mood = () => (asleep() || off().length ? 'careful' : pass ? 'relaxed' : 'calm');
   function paintHead() {
     if (pass && pass.until <= Date.now()) pass = null;
-    const out = off(), k = !accounts().length ? 'empty' : out.length > 1 ? 'offs' : out.length ? 'off' : pass ? pass.why : 'ok', say = { n: k === 'offs' ? out.length : accounts().length, bank: out[0] ? BANKS[out[0].bank].name : '' };
+    const out = off(), k = !accounts().length ? 'empty' : asleep() ? asleep() : out.length > 1 ? 'offs' : out.length ? 'off' : pass ? pass.why : 'ok', say = { n: k === 'offs' ? out.length : accounts().length, bank: out[0] ? BANKS[out[0].bank].name : '' };
     rise(title, t(`g.${k}.title`, say));
     sub.textContent = t(`g.${k}.sub`, { ...say, time: pass ? (pass.why === 'travel' ? new Intl.DateTimeFormat(getLang() === 'es' ? 'es-MX' : 'en', { weekday: 'long' }).format(pass.until) : clock(pass.until)) : '' });
-    reset.hidden = !out.length && !pass;
-    reset.textContent = t(out.length > 1 ? 'w.allOn' : out.length ? 'g.cardOn' : 'g.back');
+    reset.hidden = k !== 'window' && !out.length && !pass;
+    reset.textContent = t(k === 'window' ? 'g.window.go' : out.length > 1 ? 'w.allOn' : out.length ? 'g.cardOn' : 'g.back');
     if (isHome()) guardian()?.mood(mood());
   }
-  const name = (e) => (e.type === 'login' ? t('g.login', { who: e.person || t('g.unknown') }) : t(`shop.${e.key}`));
+  const shop = (e) => e.text || t(`shop.${e.key || e.merchant}`);
+  const name = (e) => (e.type === 'login' ? t('g.login', { who: e.person || t('g.unknown') }) : shop(e));
   function paintFeed(fresh) {
     $('#g-feed').replaceChildren(...feed.slice(0, 5).map((e, i) => h('li', { class: `mv mv--${e.state}${fresh && !i ? ' is-new' : ''}` },
       chip(e.icon, BANKS[e.bank]?.tint),
@@ -83,7 +85,7 @@ export function startHome({ guardian, isHome, attachHome }) {
   function log(entry) { feed.unshift({ at: Date.now(), ...entry }); feed.length = Math.min(feed.length, 12); checked++; paintFeed(true); }
 
   /* ---------- movements ---------- */
-  const label = (e) => (e.type === 'login' ? { title: t('g.newLogin'), value: e.city } : { title: t(`shop.${e.merchant}`), value: peso(e.amount) });
+  const label = (e) => (e.type === 'login' ? { title: t('g.newLogin'), value: e.city } : { title: shop(e), value: peso(e.amount) });
   let next = 0;
   async function ordinary() {
     if (busy || !live().length || !isHome() || document.hidden || dialog.open) return;
@@ -102,47 +104,62 @@ export function startHome({ guardian, isHome, attachHome }) {
   async function run(id) {
     const from = account(TRIALS[id].from) || accounts()[0];
     if (busy || !from) return;
+    const { event, icon: ic, when } = TRIALS[id], e = event();
+    await handle(e, { type: e.type, key: e.merchant, amount: e.amount, city: e.city, person: e.person, icon: ic, bank: from.bank }, from, when);
+  }
+  /** One movement, from a trial or from the bank window: refuse it, let it by, or raise the alarm. */
+  async function handle(e, entry, from, when) {
     busy = true; turn++;
-    const { event, icon: ic, when } = TRIALS[id], e = event(), verdict = assess(e, habits, pass);
-    const entry = { type: e.type, key: e.merchant, amount: e.amount, city: e.city, person: e.person, icon: ic, bank: from.bank }, no = refusedBy(e, from.controls, pass);
+    const verdict = assess(e, habits, pass), no = !from.live && refusedBy(e, from.controls, pass);
     try {
       if (no) { log({ ...entry, state: no }); show($('#g-feed').firstChild); $('#g-said').textContent = `${name(entry)}. ${t(`g.st.${no}`)}`; return; }
-      if (!verdict.hold) {
-        scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
-        await within(6000, guardian()?.pass(label(e)));
-        if (e.type === 'payment') pay(from, e.merchant, e.amount);
-        log({ ...entry, state: verdict.trusted ? 'trusted' : 'ok' });
-        return;
-      }
-      await alarm(e, entry, verdict, when, from);
+      if (verdict.hold) return await alarm(e, entry, verdict, when, from);
+      if (!from.live) scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+      if (isHome()) await within(6000, guardian()?.pass(label(e)));
+      if (e.type === 'payment' && !from.live) pay(from, e.merchant, e.amount);
+      log({ ...entry, state: verdict.trusted ? 'trusted' : 'ok' });
     } finally { busy = false; }
   }
+  const waiting = [];
+  async function seenInBank(m, from) {
+    waiting.push([m, from]);
+    if (waiting.length > 1) return;
+    while (waiting.length) {
+      const [x, acc] = waiting[0];
+      while (busy) await new Promise((ok) => setTimeout(ok, 300));
+      await handle({ type: 'payment', merchant: x.merchant, text: x.merchant, amount: x.amount, hour: x.hour, km: 0, recent: x.recent }, { type: 'payment', key: x.merchant, text: x.merchant, amount: x.amount, icon: 'card', bank: acc.bank }, acc, x.hour < 6 && x.time);
+      waiting.shift();
+    }
+  }
 
-  /* ---------- the alarm ---------- */
+  /* ---------- the alarm: what is happening, was it you, what to do. Shown at once ---------- */
   function alarm(e, entry, verdict, when, from) {
     return new Promise((done) => {
+      const bank = BANKS[from.bank].name, login = e.type === 'login', kind = login ? 'login' : 'pay', amount = login ? '' : peso(e.amount);
       const finish = () => { dialog.close(); scrollTo({ top: 0, behavior: 'instant' }); attachHome(); paintHead(); paintTrust(); done(); };
-      const say = (step, ...kids) => {
+      /** Left: what is happening. Right: what the person can do. */
+      const say = (step, what, act) => {
         dialog.dataset.step = step;
-        bodyBox.replaceChildren(...kids.filter(Boolean));
+        bodyBox.replaceChildren(h('div', { class: 'alarm__what' }, what), h('div', { class: 'alarm__do' }, act));
         const h1 = bodyBox.querySelector('h1');
-        if (h1) { h1.id = 'alert-title'; h1.tabIndex = -1; rise(h1); h1.focus({ preventScroll: true }); }
-        dialog.firstElementChild.scrollTop = 0;
-        guardian()?.aim();
+        h1.id = 'alert-title'; h1.tabIndex = -1; h1.focus({ preventScroll: true });
+        dialog.scrollTop = 0;
       };
-      const allow = (state = 'ok') => { guardian()?.release(true); if (e.type === 'payment') pay(from, e.merchant, e.amount); log({ ...entry, state }); finish(); };
-      const pill = () => h('p', { class: 'demo' }, t('g.demo'));
+      const allow = (state = 'ok') => { if (!login && !from.live) pay(from, e.merchant, e.amount); log({ ...entry, state }); finish(); };
+      const choice = (label, sub, ic, cls, onclick) => h('button', { class: `go ${cls}`, type: 'button', onclick }, icon(ic), h('span', {}, h('b', {}, label), h('small', {}, sub)));
 
       const ask = () => {
         navigator.vibrate?.([120, 60, 120]);
-        say('ask', h('h1', {}, t('al.title')),
-          h('div', { class: 'ticket' }, chip(entry.icon),
-            h('span', { class: 'mv__main' }, h('b', {}, e.type === 'login' ? t('al.login', { city: e.city }) : peso(e.amount)), h('span', {}, e.type === 'login' ? `${BANKS[from.bank].name}. ${t('al.unknownPhone')}` : [t(`shop.${e.merchant}`), when && t('al.night', { time: when }), t('al.from', { bank: BANKS[from.bank].name })].filter(Boolean).join(', ')))),
+        say('ask', [
+          h('h1', {}, t(`al.${from.live ? 'late' : kind}.title`, { n: amount })),
+          h('p', { class: 'where' }, login ? `${bank}. ${t('al.login', { city: e.city })}` : [shop(e), when && t('al.night', { time: when }), t('al.from', { bank })].filter(Boolean).join(', ')),
           h('ul', { class: 'why' }, verdict.reasons.map((r) => h('li', {}, t(`why.${r.id}`, { n: r.n?.toLocaleString('en-US') })))),
+          h('p', {}, t(login ? 'al.waitLogin' : from.live ? 'al.late' : 'al.wait'))], [
+          h('h2', {}, t('al.title')),
           h('div', { class: 'duo' },
-            go(t('al.no'), 'i-cross', { kind: 'go--no', onclick: stop }),
-            go(t(e.type === 'login' ? 'al.yesLogin' : 'al.yes'), 'i-tick', { kind: 'go--yes', onclick: e.type === 'login' ? who : why })),
-          h('p', { class: 'fine' }, t(e.type === 'login' ? 'al.waitLogin' : 'al.wait')), pill());
+            choice(t('al.no'), t(login ? 'al.noLogin.sub' : 'al.no.sub', { bank }), 'i-cross', 'go--no', stop),
+            choice(t(login ? 'al.yesLogin' : 'al.yes'), t(login ? 'al.yesLogin.sub' : from.live ? 'al.yesLate.sub' : 'al.yes.sub'), 'i-tick', 'go--yes', login ? who : why)),
+          h('p', { class: 'demo' }, t(from.live ? 'al.demoLive' : 'g.demo'))]);
       };
       const answer = (reason) => {
         if (reason === 'shopping') pass = { why: 'shopping', until: Date.now() + 3 * HOUR };
@@ -151,44 +168,40 @@ export function startHome({ guardian, isHome, attachHome }) {
       };
       const why = () => {
         const input = h('input', { id: 'al-say', type: 'text', maxlength: 160, autocomplete: 'off', placeholder: t('al.sayPh') }), oops = h('p', { class: 'notice', role: 'status', hidden: '' });
-        say('why', h('h1', {}, t('al.whyTitle')),
+        say('why', [h('h1', {}, t('al.whyTitle')), h('button', { class: 'btn btn--glass', type: 'button', onclick: stop }, t('al.changed'))], [
           h('div', { class: 'picks' }, [['shopping', 'bag'], ['travel', 'pin'], ['family', 'person']].map(([k, ic]) => tile(ic, t(`al.${k}`), t(`al.${k}.sub`), () => answer(k)))),
           h('form', { class: 'sayit', onsubmit: (ev) => { ev.preventDefault(); const k = understand(input.value); if (k) answer(k); else { oops.hidden = false; oops.textContent = t('al.unclear'); input.focus(); } } },
-            h('label', { for: 'al-say' }, t('al.say')), h('div', {}, input, h('button', { class: 'btn btn--lichen btn--icon', type: 'submit', 'aria-label': t('chat.send') }, icon('i-send'))), oops),
-          h('button', { class: 'btn btn--glass', type: 'button', onclick: stop }, t('al.changed')));
+            h('label', { for: 'al-say' }, t('al.say')), h('div', {}, input, h('button', { class: 'btn btn--lichen btn--icon', type: 'submit', 'aria-label': t('chat.send') }, icon('i-send'))), oops)]);
       };
       const who = () => {
         const input = h('input', { id: 'al-who', type: 'text', maxlength: 40, autocomplete: 'off', placeholder: t('al.whoPh') });
-        say('why', h('h1', {}, t('al.whoTitle')), h('p', { class: 'lead' }, t('al.whoSub', { city: e.city })),
+        say('why', [h('h1', {}, t('al.whoTitle')), h('p', { class: 'lead' }, t('al.whoSub', { city: e.city })), h('button', { class: 'btn btn--glass', type: 'button', onclick: stop }, t('al.dunno'))], [
           h('form', { class: 'sayit', onsubmit: (ev) => { ev.preventDefault(); const n = input.value.trim(); if (!n) return input.focus(); if (!habits.trusted.some((p) => p.name === n && p.city === e.city)) habits.trusted.push({ name: n, city: e.city }); entry.person = n; allow('trusted'); } },
-            h('label', { for: 'al-who' }, t('al.whoLabel')), h('div', {}, input), go(t('al.whoGo'), 'i-tick', { type: 'submit' })),
-          h('button', { class: 'btn btn--glass', type: 'button', onclick: stop }, t('al.dunno')));
+            h('label', { for: 'al-who' }, t('al.whoLabel')), h('div', {}, input), go(t('al.whoGo'), 'i-tick', { type: 'submit' }))]);
       };
-      const stop = () => {
-        guardian()?.release(false); guardian()?.mood('safe');
-        if (e.type === 'payment') freeze(from.id, true);
-        log({ ...entry, state: 'stopped' });
-        const kind = e.type === 'login' ? 'login' : 'pay';
-        say('done', h('h1', {}, t(`al.${kind}.done`)),
-          h('ol', { class: 'steps' }, [1, 2, 3].map((n) => h('li', {}, t(`al.${kind}.${n}`, { bank: BANKS[from.bank].name })))),
-          go(t('al.ok'), 'i-tick', { onclick: finish }),
-          h('p', { class: 'fine' }, t('al.real')));
+      const steps = (key) => h('ol', { class: 'steps' }, [1, 2, 3].map((n) => h('li', {}, t(`al.${key}.${n}`, { bank }))));
+      const over = (step, key, fine) => say(step, [h('h1', {}, t(`al.${key}.done`, { bank }))], [steps(key), go(t('al.ok'), 'i-tick', { onclick: finish }), fine && h('p', { class: 'fine' }, t(fine))]);
+      const stop = async () => {
+        if (!from.live) { if (!login) freeze(from.id, true); log({ ...entry, state: 'stopped' }); return over('done', kind, 'al.real'); }
+        // a real button in a real window: say what is true at each moment, and never claim it worked before the bank says so
+        say('why', [h('h1', {}, t('al.live.doing')), h('p', { class: 'lead', role: 'status' }, t('al.live.doingSub', { bank }))], [h('p', { class: 'lead' }, t('al.pay.3'))]);
+        const off = await turnOff(from);
+        log({ ...entry, state: off ? 'cardOff' : 'open' });
+        over(off ? 'done' : 'late', off ? 'live' : 'fail', off ? 'al.demoLive' : null);
+        if (!off) showWindow();
       };
 
-      bodyBox.replaceChildren(h('h1', { id: 'alert-title', class: 'sr-only' }, t('al.title')));
-      dialog.dataset.step = 'catch';
-      dialog.showModal();
-      if (!guardian()) return ask();
-      guardian().attach($('#alert-stage'));
-      within(4000, guardian().hold(label(e))).then(ask);
+      dialog.showModal(); ask();
+      guardian()?.attach(null); // nothing is drawn behind a warning
     });
   }
   dialog.addEventListener('cancel', (ev) => ev.preventDefault()); // Esc must not count as an answer
 
-  reset.addEventListener('click', () => { if (off().length) freeze('all', false); else { pass = null; paintHead(); } });
+  reset.addEventListener('click', () => { if (asleep() === 'window') showWindow(); else if (off().length) freeze('all', false); else { pass = null; paintHead(); } });
   onAccounts(paintHead);
   const all = () => { paintHead(); paintFeed(); paintTry(); paintTrust(); };
   onLang(all); all();
   setTimeout(ordinary, 1400);
+  watch(seenInBank);
   return { mood, shown: paintHead };
 }

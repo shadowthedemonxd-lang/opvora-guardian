@@ -260,14 +260,9 @@
   </main>
   </div>
 
-  <!-- The Guardian caught something -->
   <dialog class="sheet" id="link" aria-labelledby="link-title"><div class="sheet__in" id="link-in"></div></dialog>
 
-  <dialog class="alert" id="alert" aria-labelledby="alert-title">
-    <div class="stage stage--alert" id="alert-stage">
-      <svg class="stage__flat" aria-hidden="true"><use href="/icons.svg#i-logo"/></svg>
-      <div class="stage__in" id="alert-body"></div>
-    </div>
-  </dialog>
+  <!-- The Guardian caught something: no scenery, no waiting -->
+  <dialog class="alert" id="alert" role="alertdialog" aria-labelledby="alert-title"><div class="alarm" id="alert-body"></div></dialog>
 </body>
 </html>

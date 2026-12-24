@@ -199,7 +199,7 @@ export function createGuardian() {
 
   /* ---------- mood, camera ---------- */
   let mood = MOODS.calm, now = { ...mood }, target = new T.Color(mood.c), drift = 0, gliding = false, level = 0, place = null, want = { x: 0.5, y: 0.5, s: 0.6 }, size = [1, 1];
-  let host = null, onScreen = true, shake = 0, flash = 0, held = null, lock = 0;
+  let host = null, onScreen = true, flash = 0;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
 
@@ -303,7 +303,7 @@ export function createGuardian() {
     if (!dragging) { spinBy(swing.x * dt, swing.y * dt); const f = Math.exp(-dt * 1.9); swing.x *= f; swing.y *= f; }
     else if (performance.now() - grab.at > 60) { swing.x *= Math.exp(-dt * 12); swing.y *= Math.exp(-dt * 12); } // holding still
     hint = Math.max(0, hint - dt);
-    const reading = mood === MOODS.scan, wide = !held && (dragging || speed > 0.9 || hint > 0 || reading);
+    const reading = mood === MOODS.scan, wide = dragging || speed > 0.9 || hint > 0 || reading;
     open += ((wide ? 1 : 0) - open) * (1 - Math.exp(-dt * (wide ? 5.5 : 3.6)));
     if (open < 0.004 && !wide) turn.identity();
     if (reading) spinBy(dt * 3, 0); else if (hint > 0) spinBy(dt * 1.6, 0);
@@ -311,7 +311,7 @@ export function createGuardian() {
     // the shield gives a little toward the drag, then comes back
     lean += ((dragging ? T.MathUtils.clamp(swing.x * 0.06, -0.5, 0.5) : 0) - lean) * k; nod += ((dragging ? T.MathUtils.clamp(-swing.y * 0.04, -0.3, 0.3) : 0) - nod) * k;
     const f = u.finger.value; f.z += ((dragging ? 1 : hover * 0.5) - f.z) * k;
-    u.open.value = open; u.stir.value = stir; u.t.value = time; u.phase.value += dt * (1 + now.spin * 1.3); u.glow.value = Math.min(1, flash + lock);
+    u.open.value = open; u.stir.value = stir; u.t.value = time; u.phase.value += dt * (1 + now.spin * 1.3); u.glow.value = Math.min(1, flash);
     u.turn.value.setFromMatrix4(M4.makeRotationFromQuaternion(turn));
   }
   const M4 = new T.Matrix4();
@@ -321,7 +321,7 @@ export function createGuardian() {
     for (const p of ['spin', 'spread', 'beat']) now[p] += (mood[p] - now[p]) * k;
     now.gap += (mood.gap - now.gap) * fast;
     tone.lerp(target, 1 - Math.exp(-dt * 7));
-    flash *= Math.exp(-dt * 3.2); shake *= Math.exp(-dt * 5); lock += ((held ? 1 : 0) - lock) * fast;
+    flash *= Math.exp(-dt * 3.2);
     pointer.sx += (pointer.x - pointer.sx) * k; pointer.sy += (pointer.y - pointer.sy) * k;
 
     if (away()) { gliding = true; for (const p of ['x', 'y', 's']) place[p] += (want[p] - place[p]) * k; frameIt(); }
@@ -340,31 +340,27 @@ export function createGuardian() {
     coreMat.emissiveIntensity = 1.15 + beat * 0.55 + flash * 1.6; ringMat.emissiveIntensity = 0.78 + flash * 0.9; seamMat.emissiveIntensity = 0.85 + beat * 0.4 + flash * 1.1;
     glow.material.opacity = 0.1 + beat * 0.06 + flash * 0.22; seamGlow.opacity = 0.42 + beat * 0.12 + flash * 0.4; ringGlow.opacity = 0.4 + flash * 0.4;
     rim.intensity = 3.5 + beat * 2 + flash * 14;
-    orbits.forEach((o) => { o.userData.spin.rotation.z += o.userData.v * dt * (1 + now.spin * 0.35) * (1 - lock * 0.9); o.rotation.x += (1.12 * (1 - lock) + lock * 2.6 - o.rotation.x) * k; });
-    metal.color.copy(STEEL).lerp(tone, 0.12 + lock * 0.3); darkMetal.color.copy(DEEP).lerp(tone, 0.08 + lock * 0.22); // the metal takes a little of the mood
+    orbits.forEach((o) => { o.userData.spin.rotation.z += o.userData.v * dt * (1 + now.spin * 0.35); o.rotation.x += (1.12 - o.rotation.x) * k; });
+    metal.color.copy(STEEL).lerp(tone, 0.12); darkMetal.color.copy(DEEP).lerp(tone, 0.08); // the metal takes a little of the mood
     turnPoints(dt, k);
     for (const m of [...cards]) {
-      const stop = m === held ? 0.5 : 2;
-      m.t = Math.min(stop, m.t + dt * (m === held ? 0.5 : 0.21) * (m.t > 0.42 && m.t < 0.56 ? 0.5 : 1));
+      m.t = Math.min(2, m.t + dt * 0.21 * (m.t > 0.42 && m.t < 0.56 ? 0.5 : 1));
       if (m.t >= 0.5 && m.state === 'new') {
-        m.paint(m === held ? 'bad' : 'ok');
+        m.paint('ok');
         flash = 1;
-        if (m === held) { shake = 1; mood = MOODS.danger; target.set(mood.c); }
         m.wait?.(); m.wait = null;
       }
       if (m.t >= 0.9) { m.drop(); continue; }
       path.getPoint(m.t, V); m.g.position.copy(V);
-      const near = m === held ? T.MathUtils.smoothstep(m.t, 0.4, 0.5) : 0;
-      m.g.position.y += near * Math.sin(time * 1.6) * 0.05; m.g.position.z += near * 0.5;
-      m.g.scale.setScalar((1 + near * 0.35) * (1 - T.MathUtils.smoothstep(m.t, 0.6, 0.88))); // checked cards are filed away
-      m.g.rotation.set(0.1 + (m.t - 0.5) * 1.2, (0.5 - m.t) * 2.4 + near * pointer.sx * 0.3, (0.5 - m.t) * 0.9 + near * Math.sin(time * 34) * 0.03 * shake);
+      m.g.scale.setScalar((1 - T.MathUtils.smoothstep(m.t, 0.6, 0.88))); // checked cards are filed away
+      m.g.rotation.set(0.1 + (m.t - 0.5) * 1.2, (0.5 - m.t) * 2.4, (0.5 - m.t) * 0.9);
     }
     const z = camera.userData.z || 12;
-    camera.position.set(pointer.sx * 0.35 + Math.sin(time * 47) * 0.12 * shake, 0.5 - pointer.sy * 0.2 + Math.cos(time * 53) * 0.12 * shake, z - lock * 0.5);
+    camera.position.set(pointer.sx * 0.35, 0.5 - pointer.sy * 0.2, z);
     camera.lookAt(0, 0.05, 0);
   }
   /** Reduced motion: jump to the finished pose and draw one frame. */
-  function settle() { for (let i = 0; i < 60; i++) step(1 / 20); shake = flash = 0; step(0); renderer.render(scene, camera); }
+  function settle() { for (let i = 0; i < 60; i++) step(1 / 20); flash = 0; step(0); renderer.render(scene, camera); }
 
   // Speed is judged over whole seconds of real frames. A covered or just-woken tab runs slowly on its own, so those seconds don't count.
   // Phones saving battery cap every page at 30 frames: if drawing less doesn't help, the cap is not ours, so the scenery comes back for good.
@@ -380,7 +376,7 @@ export function createGuardian() {
     if ((bad >= 2 || average > 45) && level < 3) { bad = 1; before = average; setLevel(level + 1); }
   }
   /** Is there something to see, beyond the Guardian breathing? */
-  const lively = () => cards.length > 0 || !!grab?.live || gliding || away() || open > 0.01 || flash > 0.02 || shake > 0.02 || hover > 0 || mood === MOODS.scan || Math.abs(tone.r - target.r) + Math.abs(tone.g - target.g) + Math.abs(tone.b - target.b) > 0.01;
+  const lively = () => cards.length > 0 || !!grab?.live || gliding || away() || open > 0.01 || flash > 0.02 || hover > 0 || mood === MOODS.scan || Math.abs(tone.r - target.r) + Math.abs(tone.g - target.g) + Math.abs(tone.b - target.b) > 0.01;
   renderer.setAnimationLoop((ms) => {
     if (still.matches || !host || !onScreen || gone || document.hidden || !canvas.width) { last = ms; sum = count = 0; was = false; return; }
     const busy = lively(), gap = ms - last;
@@ -402,7 +398,7 @@ export function createGuardian() {
   return {
     canvas, ready,
     /** Leaving the bank screen: its cards don't follow. */
-    clear() { held = null; cards.slice().forEach((c) => c.drop()); },
+    clear() { cards.slice().forEach((c) => c.drop()); },
     attach(el) {
       if (el === host) return;
       if (host) { ro.unobserve(host); io.unobserve(host); host.classList.remove('has-gl'); }
@@ -417,8 +413,5 @@ export function createGuardian() {
     mood(name) { mood = MOODS[name] || MOODS.calm; target.set(mood.c); if (name !== 'calm' && name !== 'scan') { flash = 1; } if (still.matches) { tone.copy(target); settle(); } },
     /** One movement goes by; resolves at the moment it is checked. */
     pass(label) { return new Promise((ok) => { if (still.matches || document.hidden || !host) return ok(); card(label).wait = ok; }); },
-    /** A movement is caught and held in front of the ring; resolves when the ring shuts on it. */
-    hold(label) { return new Promise((ok) => { cards.slice().forEach((c) => c.t < 0.5 && c.drop()); held = card(label); held.wait = ok; if (still.matches) { held.t = 0.5; settle(); } else if (document.hidden) held.t = 0.5; }); },
-    release(okay) { if (!held) return; const c = held; held = null; if (okay) { c.paint('ok'); if (still.matches) c.drop(); } else { c.drop(); flash = 1; } if (still.matches) settle(); },
   };
 }

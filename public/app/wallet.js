@@ -135,7 +135,7 @@ export function startWallet({ go, onDeal }) {
     $('#acc-rows').replaceChildren(
       pocketed('#/accounts/guardian', 'main', { 'data-finish': design.finish }, 'Guardian', t('acc.mainSub'), totals().have),
       ...accounts().map((a) => pocketed(`#/accounts/${a.id}`, a.bank, { style: `--tint:${BANKS[a.bank].tint}` }, BANKS[a.bank].name, a.controls.frozen ? t('w.isOff') : a.kind === 'credit' ? kindOf(a) : `•••• ${a.last4}`, a.balance, a.controls.frozen)));
-    $('#acc-link').hidden = Object.keys(BANKS).every((b) => account(b));
+    $('#acc-link').hidden = Object.keys(BANKS).every((b) => account(b) || BANKS[b].live);
   }
 
   /* ---------- Accounts: one card ---------- */
@@ -158,12 +158,13 @@ export function startWallet({ go, onDeal }) {
         h('dl', { class: 'spends' }, spends.map(([k, n]) => h('div', {}, h('dt', {}, t(`sp.${k}`)), h('dd', {}, peso(n)), n > 0 && h('i', { 'aria-hidden': 'true', 'data-kind': k, style: `transform:scaleX(${(n / top).toFixed(3)})` }))))),
       h('section', { class: 'set panel', 'aria-labelledby': 'one-rules' }, h('h2', { id: 'one-rules' }, t('acc.rules')),
         main ? switchRow('r-on', t('r.allOn'), t('r.allOnSub'), !(accounts().length && accounts().every((x) => x.controls.frozen)), (v) => freeze('all', !v))
+          : a.live ? h('div', { class: 'live' }, h('p', {}, t(a.controls.frozen ? 'r.liveOff' : 'r.liveOn')), h('button', { class: 'go', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; freeze(id, !a.controls.frozen); setTimeout(() => shown === id && paintOne(id), a.controls.frozen ? 0 : 12e3); } }, t(a.controls.frozen ? 'g.window.go' : 'r.liveDo')))
           : [switchRow('r-on', t('r.on'), t('r.onSub'), !a.controls.frozen, (v) => freeze(id, !v)),
             switchRow('r-net', t('r.online'), t('r.onlineSub'), a.controls.online, (v) => { a.controls.online = v; changed(); }),
             switchRow('r-far', t('r.abroad'), t('r.abroadSub'), a.controls.abroad, (v) => { a.controls.abroad = v; changed(); }),
             h('div', { class: 'set__row' }, h('div', { class: 'set__text' }, h('h3', {}, t('r.cap')), h('p', {}, t('r.capSub'))),
               h('select', { id: 'r-cap', 'aria-label': t('r.cap'), onchange: (e) => { a.controls.cap = e.target.value ? Number(e.target.value) : null; changed(); } }, [null, 500, 2000, 10000].map((n) => h('option', { value: n ?? '', ...(n === a.controls.cap ? { selected: '' } : {}) }, n ? peso(n) : t('r.noCap')))))]),
-      h('p', { class: 'aside-note' }, t(main ? 'acc.truthMain' : 'acc.truth', { bank: a ? BANKS[a.bank].name : '' })),
+      h('p', { class: 'aside-note' }, t(main ? 'acc.truthMain' : a.live ? 'acc.truthLive' : 'acc.truth', { bank: a ? BANKS[a.bank].name : '' })),
       !main && h('button', { class: 'btn btn--line', type: 'button', onclick: (e) => { const b = e.currentTarget; if (b.classList.contains('is-armed')) { go('#/accounts'); unlink(id); } else { b.classList.add('is-armed'); b.textContent = t('acc.unlinkSure'); setTimeout(() => { if (b.isConnected) { b.classList.remove('is-armed'); b.textContent = t('acc.unlink'); } }, 4000); } } }, t('acc.unlink')),
     ].filter(Boolean));
     return true;
@@ -173,7 +174,7 @@ export function startWallet({ go, onDeal }) {
   const sheet = $('#link'), sheetIn = $('#link-in');
   function chooseBank() {
     sheetIn.replaceChildren(h('h2', { id: 'link-title', tabindex: '-1' }, t('ln.title')), h('p', {}, t('ln.sub')),
-      h('ul', { class: 'banks' }, Object.entries(BANKS).filter(([id]) => !account(id)).map(([id, b]) => h('li', {}, h('button', { type: 'button', class: 'arow', onclick: () => confirmBank(id) }, h('span', { class: 'arow__card', style: `--tint:${b.tint}` }), h('b', { class: 'mv__main' }, b.name), icon('i-chevron'))))),
+      h('ul', { class: 'banks' }, Object.entries(BANKS).filter(([id, b]) => !account(id) && !b.live).map(([id, b]) => h('li', {}, h('button', { type: 'button', class: 'arow', onclick: () => confirmBank(id) }, h('span', { class: 'arow__card', style: `--tint:${b.tint}` }), h('b', { class: 'mv__main' }, b.name), icon('i-chevron'))))),
       h('button', { class: 'btn btn--quiet', type: 'button', onclick: () => sheet.close() }, t('home.cancel')));
   }
   function confirmBank(id) {
@@ -189,7 +190,8 @@ export function startWallet({ go, onDeal }) {
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 
   // a switch keeps its place, focus and movement: when a rule changes only the card is repainted, the page is not rebuilt
-  onAccounts(() => { sync(); paintList(); const c = shown && $('#acc-one .pay'); if (c) paint(c, shown === 'guardian' ? 'main' : shown); });
+  let wasOff = null;
+  onAccounts(() => { sync(); paintList(); const live = shown && account(shown); if (live?.live && wasOff !== live.controls.frozen) { wasOff = live.controls.frozen; paintOne(shown); } const c = shown && $('#acc-one .pay'); if (c) paint(c, shown === 'guardian' ? 'main' : shown); });
   onLang(() => { sync(); paintList(); if (shown) paintOne(shown); });
   sync(); paintList();
   return {

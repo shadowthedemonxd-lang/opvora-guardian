@@ -72,3 +72,13 @@ npm run deploy
 © 2026 Z-Corp. All rights reserved. OPVORA is proprietary software owned by Z-Corp. The code is public so it can be inspected; no license to copy, reuse or redistribute it is granted. See [LICENSE](LICENSE).
 
 Third-party software, fonts and the AI model keep their own licenses; see [NOTICE](NOTICE). Built with Llama. Llama 3.3 is licensed under the Llama 3.3 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
+
+## The bank window (beta, practice bank only)
+
+With `npm run dev` running and Google Chrome installed:
+
+```bash
+npm run helper
+```
+
+It opens a practice bank and the app. Sign in to the bank with the details on its page, press "Cargo raro", and Guardian asks. Details and limits: [docs/bank-control.md](docs/bank-control.md).

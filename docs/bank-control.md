@@ -8,14 +8,42 @@ Research of 24 December 2026. Not legal advice; prices and conditions have to co
 |---|---|---|
 | A card issued for Guardian | **Yes** | A card issuing company (for example Pomelo) asks our server to approve or reject every payment, and lets us block and unblock the card by API |
 | A card of BBVA, Santander, Nu... | **Only if that bank agrees** | Partnership with the bank, or the bank signs the Visa form that lets us use Visa Transaction Controls for it |
-| Same, without the bank's agreement | **No** | Guardian warns and takes the person to "Apagar tarjeta" in the bank's app |
+| Same, without the bank's agreement | **Only by pressing the bank's own button for the person** | See the bank window below. Otherwise Guardian takes them to "Apagar tarjeta" in the bank's app |
+
+## The bank window: Guardian clicks, the person signs in
+
+Built 24 December 2026 in `helper/`, working with a practice bank; no real bank yet.
+
+A small program on the person's computer opens an ordinary Chrome window. They sign in there themselves, on the bank's own page. Guardian reads the movements and, when they say "that wasn't me", presses the bank's own "turn card off" button. OPVORA never receives the password, which answers the biggest objection below.
+
+- **Fixed steps, no AI, for the clicks.** Free, instant and always the same. The AI plugs in on top through MCP (`npm run helper:mcp`): `list_accounts`, `list_movements`, `turn_card_off`, `show_bank_window`.
+- **It can only press "turn off" buttons**, only on the bank's own address. It has no code to type, move money or turn a card back on. Success is announced only when the bank's page says so.
+- **It does not hide that it is automatic**, and does not get around captchas or time limits. A bank may refuse it.
+
+What it cannot do:
+
+- **Watch day and night.** Bank websites sign people out after a few idle minutes, and the computer has to be on. A charge that happens while Guardian is closed is not flagged later.
+- **Stop the first charge.** It sees it after it reaches the bank; turning the card off stops the next ones.
+- **Press a button that isn't there.** BBVA's help page says temporary turn-off is done "from the app" and names no website option. Banamex's page doesn't say. To find out: `npm run helper:look -- https://www.bbva.mx`, sign in, open the card. It lists button names with numbers hidden and presses nothing.
+- Still open: whether each bank's contract allows this on one's own account (BBVA reserves the right to cut access, see below).
+
+## Cheaper, and probably better: the same idea on an Android phone
+
+The bank's app is already on the phone, is where the "turn off" button is, and announces every purchase. No computer and no connection company to pay.
+
+1. The bank's own notification arrives; Guardian reads it, with permission.
+2. Guardian asks "Was this you?".
+3. On "No", it opens the bank's app, the person unlocks it with their fingerprint, and Guardian presses the fixed steps to turn the card off.
+
+Google Play's accessibility policy forbids apps that plan and act by themselves, but says fixed rules written by people ("if X happens, do Y") are not forbidden. It asks for a clear notice, the person's consent, a declaration and a video. So on the phone: fixed steps yes, AI deciding no.
+
+Not known yet: whether the banks' apps allow it. Android lets an app hide sensitive screens from helpers like this, and some banks may refuse to run beside one. The fallback always works: open the bank's app and show where to tap. iPhone allows neither part.
 
 ## Why not log in to BBVA as if we were the customer
 
 - The customer can turn cards on and off inside BBVA's app (contract, page 7), so the button exists. BBVA publishes no way for other companies to press it.
 - The BBVA contract (Contrato Único Digital, page 6) calls the user name, passwords and token personal, non-transferable and confidential, and makes the customer the only one responsible for their misuse. If we held them and something went wrong, the customer could lose their protection.
 - Since April 2025 BBVA may cut access to its app when it detects actions or apps that could weaken its security.
-- According to a guide to its rules, Google Play does not allow apps that plan and carry out actions on their own through the accessibility service, which is how an Android app would "press" another app's buttons. Google's own text still has to be read.
 - For Guardian it would also teach people to give their bank password to an app: the habit scammers live from.
 
 ## Connecting to most Mexican banks (seeing, not blocking)
@@ -67,7 +95,9 @@ Safety rule: the AI may freeze, never unfreeze, raise a limit or move money. Onl
 - BBVA México, [Contrato Único Digital](https://www.bbva.mx/content/dam/public-web/mexico/documents/personas/cud/contrato.pdf), [changes of March 2025](https://bbva.mx/content/dam/public-web/mexico/documents/personas/cud/aviso-cambios-en-el-contrato-cud-8jun.pdf), [turning a card off](https://www.bbva.mx/educacion-financiera/banca-digital/bloquea-tus-tarjetas-bancarias-desde-banca-digital.html)
 - Visa, [Transaction Controls](https://developer.visa.com/capabilities/vctc/overview) and [its terms](https://developer.visa.com/docs/vctc/product-terms), point 7
 - Pomelo, [authorizing payments](https://developers.pomelo.la/api-reference/processing/transactions/authorize), [issuing cards](https://developers.pomelo.la/api-reference/cards/issuing), [BIN sponsorship](https://pomelo.la/en/bin-sponsorship)
-- [Google Play accessibility rules, third-party guide](https://howtopublishanapp.com/policies/google-play/accessibility-api/)
+- Google Play, [accessibility policy](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)
+- Android, [hiding sensitive views](https://developer.android.com/reference/android/view/View#setAccessibilityDataSensitive(int))
+- Banamex, [turning a card off](https://www.banamex.com/es/centro-de-ayuda/servicios-digitales/app-banamex/administracion-tarjetas-cuentas.htm)
 - Syncfy, [coverage](https://syncfy.com/en/coverage), [documentation](https://syncfy.com/w/en/sync/public/app/(section:docs/mx/sync/intro)), [security](https://syncfy.com/en/security)
 - Belvo, [connector for people](https://belvo.com/blog/belvo-claude-official-connector/)
 - Plata, [security page](https://bancoplata.mx/es/security)

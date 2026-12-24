@@ -10,9 +10,14 @@
     "dev": "wrangler pages dev public --port 8788 --live-reload",
     "test": "node --test",
     "deploy": "wrangler pages deploy public --project-name opvora-guardian --branch main --commit-dirty=true",
-    "vendor": "esbuild scripts/three-entry.js --bundle --minify --format=esm --legal-comments=eof --outfile=public/vendor/three.js"
+    "vendor": "esbuild scripts/three-entry.js --bundle --minify --format=esm --legal-comments=eof --outfile=public/vendor/three.js",
+    "helper": "node helper/index.js",
+    "helper:look": "node helper/look.js",
+    "helper:mcp": "node helper/mcp.js"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "playwright-core": "^1.66.1",
     "three": "0.180.0",
     "wrangler": "^4.165.0"
   }

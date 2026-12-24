@@ -5,6 +5,7 @@
 export const BANKS = {
   bbva: { name: 'BBVA', tint: '#1f4f86' }, santander: { name: 'Santander', tint: '#96393a' }, nu: { name: 'Nu', tint: '#6a4691' },
   banorte: { name: 'Banorte', tint: '#6d4650' }, hsbc: { name: 'HSBC', tint: '#4c5965' }, azteca: { name: 'Banco Azteca', tint: '#2b6b55' },
+  practica: { name: 'Banco de Práctica', tint: '#3c6473', live: true }, // read from the helper's bank window, never chosen from the list
 };
 export const SPENDS = ['food', 'home', 'move', 'shop'];
 /** Which kind of spending each shop counts as. */
@@ -24,8 +25,12 @@ export const changed = () => listeners.forEach((fn) => fn());
 export const accounts = () => list;
 export const account = (id) => list.find((a) => a.id === id);
 export function link(bank) { if (!account(bank) && SAMPLES[bank]) { list = [...list, make(bank, ...SAMPLES[bank])]; changed(); } }
+/** An account seen in the helper's bank window. Its card is turned off there, by pressing the bank's own button. */
+export function addLive(bank, c) { list = [...list, { ...make(bank, c.kind, c.last4, c.balance, [0, 0, 0, 0]), live: true }]; list.at(-1).controls.frozen = !c.on; changed(); }
+let live = () => {};
+export const onFreezeLive = (fn) => { live = fn; };
 export function unlink(id) { list = list.filter((a) => a.id !== id); changed(); }
-export function freeze(which, on) { list.forEach((a) => { if (which === 'all' || a.id === which) a.controls.frozen = on; }); changed(); }
+export function freeze(which, on) { list.forEach((a) => { if (which !== 'all' && a.id !== which) return; if (!a.live) a.controls.frozen = on; else if (a.controls.frozen !== on) live(a, on); }); changed(); }
 export function pay(a, merchant, amount) { a.balance += a.kind === 'credit' ? amount : -amount; a.spent[KIND_OF[merchant] || 'shop'] += amount; changed(); }
 
 export const spentOn = (a) => SPENDS.reduce((n, k) => n + a.spent[k], 0);

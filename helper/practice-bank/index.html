@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco de Práctica</title>
+<style>
+  :root { font: 18px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif; color: #1d2c33; background: #eaf0ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { background: #3c6473; color: #fff; padding: 1rem 1.4rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  header b { font-size: 1.3rem; }
+  main { max-width: 34rem; margin: 0 auto; padding: 1.6rem 1.2rem 3rem; display: grid; gap: 1.4rem; }
+  h1 { font-size: 1.7rem; margin: 0; line-height: 1.2; }
+  h2 { font-size: 1.2rem; margin: 0; }
+  p { margin: 0; }
+  form { display: grid; gap: 1rem; }
+  label { display: grid; gap: .3rem; font-weight: 700; }
+  input { font: inherit; padding: .7rem .8rem; border: 1.5px solid #6c858e; border-radius: .5rem; background: #fff; color: inherit; }
+  button { font: 700 1rem/1.2 inherit; font-family: inherit; min-height: 3rem; padding: .6rem 1.2rem; border-radius: .5rem; border: 1.5px solid #3c6473; background: #fff; color: #274651; cursor: pointer; }
+  button.main { background: #3c6473; color: #fff; }
+  :focus-visible { outline: 3px solid #d9822b; outline-offset: 2px; }
+  .hint { background: #fff5dc; border: 1px solid #dcbf79; border-radius: .5rem; padding: .8rem 1rem; }
+  [data-card] { background: #3c6473; color: #fff; border-radius: 1rem; padding: 1.2rem 1.3rem; display: grid; gap: .8rem; }
+  [data-card].off { background: #69767b; }
+  [data-card] > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  [data-card] .sum { font-size: 1.8rem; font-weight: 700; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 1fr auto; padding: .7rem 0; border-bottom: 1px solid #c3d0d1; }
+  li time { grid-row: 2; color: #4a5f67; }
+  li .sum { grid-row: 1 / 3; grid-column: 2; align-self: center; font-weight: 700; }
+  .row { display: flex; flex-wrap: wrap; gap: .7rem; }
+  dialog { border: 0; border-radius: 1rem; padding: 1.5rem; max-width: 24rem; }
+  dialog::backdrop { background: rgba(20, 35, 42, .6); }
+  dialog > * + * { margin-top: 1rem; }
+  [hidden] { display: none !important; }
+</style>
+<header><b>Banco de Práctica</b><button id="out" type="button" hidden>Salir</button></header>
+<main id="login">
+  <h1>Entra a tu banco</h1>
+  <p class="hint">No es un banco de verdad. Nunca escribas aquí tus datos reales.<br>Usuario: <b>practica</b><br>Contraseña: <b>guardian</b><br>Código que te llegaría por mensaje: <b>246810</b></p>
+  <form id="f">
+    <label>Usuario<input name="user" autocomplete="off" required></label>
+    <label>Contraseña<input name="pass" type="password" autocomplete="off" required></label>
+    <label>Código de 6 números<input name="code" inputmode="numeric" autocomplete="off" required></label>
+    <p id="oops" role="alert"></p>
+    <button class="main">Entrar</button>
+  </form>
+</main>
+<main id="inside" hidden>
+  <h1>Mis tarjetas</h1>
+  <section data-card><div><span class="num"></span><b class="state"></b></div><div><span class="sum"></span><button id="flip" type="button"></button></div></section>
+  <section><h2>Movimientos</h2><ul id="moves"></ul></section>
+  <section class="hint"><h2>Para probar</h2><p>Haz como si alguien usara tu tarjeta.</p><div class="row" style="margin-top:.8rem"><button type="button" data-charge="strange">Cargo raro de $8,900</button><button type="button" data-charge="">Café de $74</button></div><p id="said" role="status"></p></section>
+</main>
+<dialog id="sure"><h2>¿Apagar tu tarjeta?</h2><p>Nadie podrá comprar con ella hasta que la vuelvas a prender.</p><div class="row"><button class="main" id="yes" type="button">Sí, apagar</button><button id="no" type="button">Volver</button></div></dialog>
+<script>
+  const $ = (s) => document.querySelector(s), peso = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+  const post = (url, body = {}) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  let on = true;
+  async function load() {
+    const r = await fetch('/api/state'), inside = r.ok;
+    $('#login').hidden = inside; $('#inside').hidden = $('#out').hidden = !inside;
+    if (!inside) return $('#sure').close();
+    const { card, moves } = await r.json(), box = $('[data-card]');
+    on = card.on; box.classList.toggle('off', !on);
+    box.querySelector('.num').textContent = '•••• ' + card.last4; box.querySelector('.state').textContent = on ? 'Prendida' : 'Apagada'; box.querySelector('.sum').textContent = peso(card.balance);
+    $('#flip').textContent = on ? 'Apagar tarjeta' : 'Prender tarjeta'; $('#flip').setAttribute('aria-label', $('#flip').textContent + ' ' + card.last4);
+    $('#moves').replaceChildren(...moves.map((m) => { const li = document.createElement('li'); li.dataset.id = m.id; for (const [tag, text, c] of [['b', m.merchant], ['time', m.time], ['span', '-' + peso(m.amount), 'sum']]) { const el = document.createElement(tag); el.textContent = text; if (c) el.className = c; li.append(el); } return li; }));
+  }
+  $('#f').addEventListener('submit', async (e) => { e.preventDefault(); const r = await post('/api/login', Object.fromEntries(new FormData(e.target))); $('#oops').textContent = r.ok ? '' : 'Esos datos no son. Usa los de arriba.'; if (r.ok) e.target.reset(); load(); });
+  $('#flip').addEventListener('click', async () => { if (on) return $('#sure').showModal(); await post('/api/card', { on: true }); load(); });
+  $('#yes').addEventListener('click', async () => { $('#sure').close(); await post('/api/card', { on: false }); load(); });
+  $('#no').addEventListener('click', () => $('#sure').close());
+  $('#out').addEventListener('click', async () => { await post('/api/logout'); load(); });
+  document.querySelectorAll('[data-charge]').forEach((b) => b.addEventListener('click', async () => { const r = await (await post('/api/charge', { strange: !!b.dataset.charge })).json(); $('#said').textContent = r.refused ? 'Rechazado: la tarjeta está apagada.' : ''; load(); }));
+  load(); setInterval(load, 2000);
+</script>
+</html>
