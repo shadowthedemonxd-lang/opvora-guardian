@@ -35,6 +35,17 @@ The way to do that is a bank connection company. The person types the login in t
 
 Belvo: in Mexico its connector for people covers tax (SAT) and work (IMSS) records, not bank accounts.
 
+## Nu and Plata
+
+Checked 24 December 2026. Neither is on Syncfy's list, and no other connection company was found that names them. Finerio says it covers "the main banks" without listing them, so it is worth asking. Klar, Stori, Ualá, RappiCard, DiDi and Openbank are not on Syncfy's list either; Mercado Pago and Hey Banco are.
+
+Both banks notify card use and let the customer freeze the card in their own app. So the route to try is an Android Guardian that, with the person's permission, reads the bank's purchase notification, warns them, and sends them to the bank's app to freeze.
+
+- No password is involved, and it could cover any bank that sends notifications.
+- It warns after the charge and does not freeze by itself.
+- iPhone does not let an app read another app's notifications.
+- Not checked yet: whether Google Play accepts this use, and the exact text of each bank's notifications.
+
 ## What our own MCP is good for
 
 An MCP server is the plug between the AI and a tool. It does not open a bank that has no socket, but it is the right shape for ours:
@@ -59,4 +70,7 @@ Safety rule: the AI may freeze, never unfreeze, raise a limit or move money. Onl
 - [Google Play accessibility rules, third-party guide](https://howtopublishanapp.com/policies/google-play/accessibility-api/)
 - Syncfy, [coverage](https://syncfy.com/en/coverage), [documentation](https://syncfy.com/w/en/sync/public/app/(section:docs/mx/sync/intro)), [security](https://syncfy.com/en/security)
 - Belvo, [connector for people](https://belvo.com/blog/belvo-claude-official-connector/)
+- Plata, [security page](https://bancoplata.mx/es/security)
+- Nu, [what you can do in the app](https://blog.nu.com.mx/nubank/que-puedo-hacer-desde-la-app-nu/)
+- OFI, [open banking in Mexico today](https://openfinance.institute/noticias/hay-open-banking-en-mexico)
 - [MCP Banks](https://mcpbanks.com/): no personal-account MCP at the big US banks it lists
