@@ -18,6 +18,23 @@ Research of 24 December 2026. Not legal advice; prices and conditions have to co
 - According to a guide to its rules, Google Play does not allow apps that plan and carry out actions on their own through the accessibility service, which is how an Android app would "press" another app's buttons. Google's own text still has to be read.
 - For Guardian it would also teach people to give their bank password to an app: the habit scammers live from.
 
+## Connecting to most Mexican banks (seeing, not blocking)
+
+Decided for now: the person links their bank with their own login, OPVORA never receives or stores it, and only the person can unlock anything.
+
+The way to do that is a bank connection company. The person types the login in that company's window, not in ours, and we only get an ID for the connection. Keeping access always means someone holds the login; here it is that company, encrypted.
+
+**Syncfy** is the best candidate found:
+
+- Personal accounts of BBVA, Santander, Banorte, Banamex, HSBC, Scotiabank, BanCoppel, Inbursa, Hey Banco, BanBajío; Banco Azteca is listed without saying personal. **Nu is not listed.**
+- Read-only: accounts, balances and movements. It does not block cards or move money.
+- Stored logins are encrypted and no endpoint returns them. Use its widget; its API also accepts a password sent by our server, which we must never do.
+- Tells our server when there is new data (webhook). At most one refresh every 5 minutes per account, so it warns soon after a charge, never before it.
+- Free test environment with pretend banks, including ones that ask for a token. Real data needs its service agreement and the company's by-laws (acta constitutiva). Price not published.
+- Still to ask: how often BBVA asks the person for a token again, price, and whether they accept an app that is not a registered company yet.
+
+Belvo: in Mexico its connector for people covers tax (SAT) and work (IMSS) records, not bank accounts.
+
 ## What our own MCP is good for
 
 An MCP server is the plug between the AI and a tool. It does not open a bank that has no socket, but it is the right shape for ours:
@@ -40,4 +57,6 @@ Safety rule: the AI may freeze, never unfreeze, raise a limit or move money. Onl
 - Visa, [Transaction Controls](https://developer.visa.com/capabilities/vctc/overview) and [its terms](https://developer.visa.com/docs/vctc/product-terms), point 7
 - Pomelo, [authorizing payments](https://developers.pomelo.la/api-reference/processing/transactions/authorize), [issuing cards](https://developers.pomelo.la/api-reference/cards/issuing), [BIN sponsorship](https://pomelo.la/en/bin-sponsorship)
 - [Google Play accessibility rules, third-party guide](https://howtopublishanapp.com/policies/google-play/accessibility-api/)
+- Syncfy, [coverage](https://syncfy.com/en/coverage), [documentation](https://syncfy.com/w/en/sync/public/app/(section:docs/mx/sync/intro)), [security](https://syncfy.com/en/security)
+- Belvo, [connector for people](https://belvo.com/blog/belvo-claude-official-connector/)
 - [MCP Banks](https://mcpbanks.com/): no personal-account MCP at the big US banks it lists
