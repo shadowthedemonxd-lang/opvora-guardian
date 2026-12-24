@@ -47,9 +47,9 @@ function plate(id) {
 
 /* ---------- the person's own card design ---------- */
 export const DESIGN_KEY = 'opvora-card';
-const FINISHES = ['night', 'lichen', 'steel', 'copper'];
-let design = { finish: 'night', name: '' };
-try { const d = JSON.parse(localStorage.getItem(DESIGN_KEY) || '{}'); design = { finish: FINISHES.includes(d.finish) ? d.finish : 'night', name: String(d.name || '').slice(0, 22) }; } catch { /* storage blocked or damaged */ }
+const FINISHES = ['dusk', 'sand', 'sea', 'rose'];
+let design = { finish: 'dusk', name: '' };
+try { const d = JSON.parse(localStorage.getItem(DESIGN_KEY) || '{}'); design = { finish: FINISHES.includes(d.finish) ? d.finish : 'dusk', name: String(d.name || '').slice(0, 22) }; } catch { /* storage blocked or damaged */ }
 const saveDesign = () => { try { localStorage.setItem(DESIGN_KEY, JSON.stringify(design)); } catch { /* storage blocked */ } };
 
 /* ---------- one card ---------- */

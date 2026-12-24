@@ -150,6 +150,16 @@ function renderExamples() {
   $('#check-examples').replaceChildren(...all.map(([key, text]) => h('button', { type: 'button', onclick: () => runCheck(typeof text === 'string' ? text : text[getLang()], { example: true }) }, EX_LABEL[getLang()][key])));
 }
 
+/* ---------- is the AI answering? Hidden until a check has told us, so it never claims more than we know ---------- */
+let aiUp = null;
+function paintStatus(up = aiUp) {
+  aiUp = up;
+  const el = $('[data-ai-status]');
+  el.hidden = aiUp === null;
+  el.classList.toggle('is-down', aiUp === false);
+  el.lastElementChild.textContent = aiUp === null ? '' : t(aiUp ? 'status.online' : 'status.fallback');
+}
+
 /* ---------- reading ---------- */
 let turn = 0, sayTimer;
 function setBusy(on) {
@@ -175,6 +185,7 @@ async function runCheck(content, { example = false, cut = false } = {}) {
   try {
     const kind = looksLikeLink(content) ? 'url' : 'message';
     const r = await analyze(kind, content);
+    paintStatus(r.source === 'ai');
     if (mine !== turn) return; // cancelled, or the person went elsewhere
     shown = addCheck(r.kind || kind, content, r, { example, cut });
     input.value = '';
@@ -435,11 +446,12 @@ document.querySelectorAll('[data-size-set]').forEach((b) => b.addEventListener('
 
 /* ---------- language, start ---------- */
 wallet = startWallet({ go, onDeal: toWorld });
-startDepth({ card: wallet.mainCard, onScroll: (v) => { guardian?.scroll(v); $('#veil').style.opacity = Math.min(1, v * 1.5).toFixed(2); } });
+startDepth({ card: wallet.mainCard, onScroll: (v) => { guardian?.scroll(v); $('#veil').style.opacity = Math.min(1, v * (innerWidth <= 900 ? 5 : 1.5)).toFixed(2); } }); // on phones the words scroll over the shield, so it steps back sooner
 home = startHome({ guardian: () => guardian, isHome: () => !viewEl('home').hidden && !$('#alert').open, attachHome: toWorld });
-onLang(() => { renderExamples(); paintNote(); tell(noticeKey); if (!convo.length) resetChat(); renderGuides(); route(); });
+onLang(() => { renderExamples(); paintNote(); paintStatus(); tell(noticeKey); if (!convo.length) resetChat(); renderGuides(); route(); });
 renderExamples();
 paintNote();
+paintStatus();
 paintSize();
 resetChat();
 renderGuides();

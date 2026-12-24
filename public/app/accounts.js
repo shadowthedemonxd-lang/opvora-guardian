@@ -3,8 +3,8 @@
 
 /** Names people will recognise when choosing. No logos and no real connection: the screens say so. */
 export const BANKS = {
-  bbva: { name: 'BBVA', tint: '#123c6e' }, santander: { name: 'Santander', tint: '#8a1f1c' }, nu: { name: 'Nu', tint: '#55297f' },
-  banorte: { name: 'Banorte', tint: '#54333a' }, hsbc: { name: 'HSBC', tint: '#3d444b' }, azteca: { name: 'Banco Azteca', tint: '#1e5a43' },
+  bbva: { name: 'BBVA', tint: '#1f4f86' }, santander: { name: 'Santander', tint: '#96393a' }, nu: { name: 'Nu', tint: '#6a4691' },
+  banorte: { name: 'Banorte', tint: '#6d4650' }, hsbc: { name: 'HSBC', tint: '#4c5965' }, azteca: { name: 'Banco Azteca', tint: '#2b6b55' },
 };
 export const SPENDS = ['food', 'home', 'move', 'shop'];
 /** Which kind of spending each shop counts as. */

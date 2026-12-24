@@ -9,27 +9,27 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const TAU = Math.PI * 2;
 /** c colour, spin ring speed, gap opening left in the ring (0 = shut), spread distance between the shells, wave floor height, beat core pulse */
 const MOODS = {
-  calm: { c: '#d4e35a', spin: 0.35, gap: 0.24, spread: 1, wave: 0.16, beat: 0.9 },
-  relaxed: { c: '#8ea9ff', spin: 0.2, gap: 0.34, spread: 1.15, wave: 0.12, beat: 0.6 },
-  scan: { c: '#d4e35a', spin: 6.5, gap: 0.42, spread: 1.7, wave: 0.42, beat: 4.5 },
-  danger: { c: '#ff4b38', spin: 0, gap: 0, spread: 0.12, wave: 0.55, beat: 5.5 },
-  careful: { c: '#ffb52e', spin: 0.7, gap: 0.12, spread: 0.6, wave: 0.3, beat: 2.4 },
-  fine: { c: '#7f9dff', spin: 0.4, gap: 0.2, spread: 0.9, wave: 0.18, beat: 1 },
-  safe: { c: '#4fdc8a', spin: 0.3, gap: 0, spread: 0.8, wave: 0.16, beat: 0.8 },
-  unknown: { c: '#b9c4bb', spin: 0.5, gap: 0.5, spread: 1.3, wave: 0.14, beat: 0.6 },
+  calm: { c: '#9fcdf7', spin: 0.35, gap: 0.24, spread: 1, wave: 0.16, beat: 0.9 },
+  relaxed: { c: '#b8b4f3', spin: 0.2, gap: 0.34, spread: 1.15, wave: 0.12, beat: 0.6 },
+  scan: { c: '#b9defc', spin: 6.5, gap: 0.42, spread: 1.7, wave: 0.42, beat: 4.5 },
+  danger: { c: '#ff5f52', spin: 0, gap: 0, spread: 0.12, wave: 0.55, beat: 5.5 },
+  careful: { c: '#ffa94f', spin: 0.7, gap: 0.12, spread: 0.6, wave: 0.3, beat: 2.4 },
+  fine: { c: '#86abff', spin: 0.4, gap: 0.2, spread: 0.9, wave: 0.18, beat: 1 },
+  safe: { c: '#68d99d', spin: 0.3, gap: 0, spread: 0.8, wave: 0.16, beat: 0.8 },
+  unknown: { c: '#c2ccd6', spin: 0.5, gap: 0.5, spread: 1.3, wave: 0.14, beat: 0.6 },
 };
 
-/** Soft studio light with a lichen panel, so metal and glass have something to reflect. */
+/** Soft studio light, cool on one side and rosy on the other, so metal and glass have something to reflect. */
 export function studio(renderer) {
   const s = new T.Scene(), pm = new T.PMREMGenerator(renderer);
-  s.add(new T.Mesh(new T.SphereGeometry(20, 24, 16), new T.MeshBasicMaterial({ color: '#0b130e', side: T.BackSide })));
+  s.add(new T.Mesh(new T.SphereGeometry(20, 24, 16), new T.MeshBasicMaterial({ color: '#36455f', side: T.BackSide })));
   const panel = (color, power, w, hgt, x, y, z) => {
     const m = new T.Mesh(new T.PlaneGeometry(w, hgt), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(power), side: T.DoubleSide }));
     m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
   };
-  panel('#f4f8ec', 9, 9, 3, 0, 9, 4);
-  panel('#dfe8d2', 2.6, 2.4, 9, -10, 1, 3);
-  panel('#b9d6cc', 3, 2, 10, 10, 2, 1);
+  panel('#f6f3ee', 9, 9, 3, 0, 9, 4);
+  panel('#f0cdc4', 2.6, 2.4, 9, -10, 1, 3);
+  panel('#bcd6ee', 3, 2, 10, 10, 2, 1);
   panel('#ffffff', 5, 1.2, 7, 6, -1, 9);
   panel('#ffffff', 2.6, 8, 1, -2, -8, 6);
   const tex = pm.fromScene(s, 0.03).texture;
@@ -76,36 +76,49 @@ function bleed(draw) {
   return new T.CanvasTexture(c);
 }
 
+/** The evening sky behind everything: slate blue, one warm line of rose at the horizon. A little grain keeps the fade from showing steps. */
+function dusk() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
+  [[0, '#232f48'], [0.34, '#2c3a58'], [0.54, '#5a5674'], [0.64, '#95707f'], [0.69, '#b5877f'], [0.74, '#7c6379'], [0.86, '#34405e'], [1, '#232f48']].forEach(([at, color]) => g.addColorStop(at, color));
+  x.fillStyle = g; x.fillRect(0, 0, 128, 512);
+  const px = x.getImageData(0, 0, 128, 512);
+  for (let i = 0; i < px.data.length; i += 4) { const n = (Math.random() - 0.5) * 3; for (let j = 0; j < 3; j++) px.data[i + j] += n; }
+  x.putImageData(px, 0, 0);
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 export function createGuardian() {
   const canvas = document.createElement('canvas');
   canvas.className = 'gl'; canvas.setAttribute('aria-hidden', 'true');
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); // throws without WebGL; the caller keeps the flat logo
   renderer.toneMapping = T.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.2;
   const small = matchMedia('(max-width: 900px)').matches;
   const Metal = small ? T.MeshStandardMaterial : T.MeshPhysicalMaterial, coat = (o) => (small ? {} : o); // phones skip the second, clear layer of varnish
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 80);
-  scene.background = new T.Color('#0a110d');
-  scene.fog = new T.Fog('#0a110d', 11, 27);
+  scene.background = dusk();
+  scene.fog = new T.Fog('#3a4664', 11, 27);
   scene.environment = studio(renderer);
 
   const tone = new T.Color(MOODS.calm.c), glowTex = glowTexture();
-  const lit = (power) => { const m = new T.MeshStandardMaterial({ color: '#3a4214', roughness: 0.3, emissive: tone, emissiveIntensity: power }); m.emissive = tone; m.userData.power = power; return m; };
-  const metal = new Metal({ color: '#4b6154', metalness: 1, roughness: 0.24, ...coat({ clearcoat: 1, clearcoatRoughness: 0.18 }) });
-  const darkMetal = new Metal({ color: '#2a3a31', metalness: 1, roughness: 0.34, ...coat({ clearcoat: 0.6 }) });
+  const lit = (power) => { const m = new T.MeshStandardMaterial({ color: '#33506b', roughness: 0.3, emissive: tone, emissiveIntensity: power }); m.emissive = tone; m.userData.power = power; return m; };
+  const metal = new Metal({ color: '#a7b7cd', metalness: 1, roughness: 0.24, ...coat({ clearcoat: 1, clearcoatRoughness: 0.18 }) });
+  const darkMetal = new Metal({ color: '#6f82a0', metalness: 1, roughness: 0.34, ...coat({ clearcoat: 0.6 }) });
 
   /* ---------- the object ---------- */
   const root = new T.Group(); scene.add(root);
   const body = new T.Group(); root.add(body);
   const frame = new T.Mesh(shell(1, 0.84, 0.34, 0.07), metal);
   const glass = new T.Mesh(new T.ExtrudeGeometry(shieldShape(0.85), { depth: 0.05, bevelEnabled: false, curveSegments: 40 }), new Metal({
-    color: '#1c3527', metalness: 0.15, roughness: 0.08, ...coat({ clearcoat: 1, clearcoatRoughness: 0.04 }), transparent: true, opacity: 0.62 }));
+    color: '#46669a', metalness: 0.15, roughness: 0.08, ...coat({ clearcoat: 1, clearcoatRoughness: 0.04 }), transparent: true, opacity: 0.62 }));
   glass.position.z = -0.08;
   const seamMat = lit(2.4), seam = new T.Mesh(shell(0.845, 0.822, 0.05, 0), seamMat);
   seam.position.z = 0.17;
   body.add(frame, glass, seam);
   const spill = (tex, z, on) => { const m = new T.Mesh(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({ map: tex, color: tone, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })); m.material.color = tone; m.position.z = z; on.add(m); return m.material; };
-  const seamGlow = spill(bleed((x) => { shieldShape(0.833).getPoints(40).forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); }), 0.24, body);
+  const seamGlow = spill(bleed((x) => { shieldShape(0.833).getPoints(40).forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); }), 0.27, body); // just in front of the metal (its face is at 0.24): at the same depth the two flicker in squares
   const shells = [1.17, 1.36].map((k, i) => {
     const g = new T.Group(), rimMat = lit(0.5 - i * 0.22);
     const rim = new T.Mesh(shell(k * 0.985, k * 0.972, 0.05, 0), rimMat); rim.position.z = 0.09;
@@ -127,9 +140,9 @@ export function createGuardian() {
   const ringGlow = spill(bleed((x) => x.arc(0, 0, 0.74, 0, TAU)), -0.1, eye);
 
   /* orbits: two tilted rings with a bright bead each, and a dial of ticks */
-  const orbits = [[2.75, 0.018, 1.12, 0.25], [3.2, 0.012, 1.34, -0.42]].map(([r, w, rx, ry], i) => {
+  const orbits = [[2.36, 0.018, 1.12, 0.25], [2.72, 0.012, 1.34, -0.42]].map(([r, w, rx, ry], i) => {
     const g = new T.Group(), spin = new T.Group();
-    spin.add(new T.Mesh(new T.TorusGeometry(r, w, 8, 200), new T.MeshStandardMaterial({ color: '#8fa396', metalness: 1, roughness: 0.3 })));
+    spin.add(new T.Mesh(new T.TorusGeometry(r, w, 8, 200), new T.MeshStandardMaterial({ color: '#a9b9c9', metalness: 1, roughness: 0.3 })));
     const bead = new T.Mesh(new T.SphereGeometry(0.075, 18, 12), lit(1.6)); bead.position.x = r;
     const halo = new T.Sprite(glow.material.clone()); halo.material.color = tone; halo.material.opacity = 0.32; halo.scale.setScalar(0.8); halo.position.x = r;
     spin.add(bead, halo); g.add(spin); g.rotation.set(rx, ry, 0); g.userData = { spin, v: i ? -0.42 : 0.6 };
@@ -147,14 +160,14 @@ export function createGuardian() {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
     floor = new T.Points(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       vertexShader: `uniform float t,amp,hit,px; varying float v,w; void main(){ vec3 p=position; float d=length(p.xz); float s=sin(d*1.25-t*1.7)*amp+sin(p.x*.6+t*.7)*amp*.6; float k=exp(-pow((d-hit*7.)*.9,2.)); p.y+=s+k*.55; v=smoothstep(15.,2.,d); w=clamp(s*1.6+.35,0.,1.)*.55+k; vec4 m=modelViewMatrix*vec4(p,1.); gl_PointSize=px*(20.+k*22.)/-m.z; gl_Position=projectionMatrix*m; }`,
-      fragmentShader: `uniform vec3 c; varying float v,w; void main(){ float r=length(gl_PointCoord-.5); if(r>.5) discard; gl_FragColor=vec4(mix(vec3(.3,.42,.35),c,clamp(w,0.,1.)),v*(.25+w*.75)*smoothstep(.5,.3,r));\n#include <colorspace_fragment>\n}` }));
+      fragmentShader: `uniform vec3 c; varying float v,w; void main(){ float r=length(gl_PointCoord-.5); if(r>.5) discard; gl_FragColor=vec4(mix(vec3(.36,.44,.55),c,clamp(w,0.,1.)),v*(.25+w*.75)*smoothstep(.5,.3,r));\n#include <colorspace_fragment>\n}` }));
     floor.position.y = -2.75; scene.add(floor); }
   { const n = small ? 90 : 170, pts = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pts[i * 3] = (Math.random() - 0.5) * 20; pts[i * 3 + 1] = Math.random() * 9 - 3; pts[i * 3 + 2] = Math.random() * -9 + 3; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pts, 3));
-    dust = new T.Points(g, new T.PointsMaterial({ size: 0.05, map: glowTex, color: '#cfe0c4', transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }));
+    dust = new T.Points(g, new T.PointsMaterial({ size: 0.05, map: glowTex, color: '#f3dcd4', transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }));
     scene.add(dust); }
 
-  const key = new T.DirectionalLight('#f3f8e8', 1.6); key.position.set(-3, 6, 6);
+  const key = new T.DirectionalLight('#f8f3ec', 1.6); key.position.set(-3, 6, 6);
   const rim = new T.PointLight(tone, 26, 14); rim.color = tone; rim.position.set(0, 0.3, 2.6);
   scene.add(key, rim);
 
@@ -163,7 +176,7 @@ export function createGuardian() {
   const cardGeo = new T.RoundedBoxGeometry(1.5, 0.86, 0.09, 5, 0.09), faceGeo = new T.PlaneGeometry(1.42, 0.78);
   const cards = [];
   function face(ctx, { title, value }, state) {
-    const C = { new: ['#edf2e4', '#121c17'], ok: ['#c9f5d8', '#0d3a22'], bad: ['#ff5a47', '#2a0500'] }[state];
+    const C = { new: ['#f3f1ec', '#232f48'], ok: ['#cdf0de', '#123f2b'], bad: ['#ff7a6e', '#2c0a08'] }[state];
     ctx.fillStyle = C[0]; ctx.fillRect(0, 0, 512, 282);
     ctx.fillStyle = C[1]; ctx.font = '700 44px "Atkinson Hyperlegible Next", sans-serif'; ctx.fillText(title, 34, 84, 370);
     ctx.font = '800 92px "Bricolage Grotesque", sans-serif'; ctx.fillText(value, 32, 214, 440);
@@ -174,9 +187,9 @@ export function createGuardian() {
   function card(label) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 282;
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-    const g = new T.Group(), f = new T.Mesh(faceGeo, new T.MeshBasicMaterial({ map: tex, toneMapped: true, color: '#c8c8c8' }));
+    const g = new T.Group(), f = new T.Mesh(faceGeo, new T.MeshBasicMaterial({ map: tex, toneMapped: true, color: '#e6e6e6' }));
     f.position.z = 0.047;
-    g.add(new T.Mesh(cardGeo, new T.MeshPhysicalMaterial({ color: '#dfe6d6', roughness: 0.3, metalness: 0.1, clearcoat: 1 })), f);
+    g.add(new T.Mesh(cardGeo, new T.MeshPhysicalMaterial({ color: '#dfe6ee', roughness: 0.3, metalness: 0.1, clearcoat: 1 })), f);
     const me = { g, label, t: 0, state: 'new', wait: null, paint(state) { me.state = state; face(cv.getContext('2d'), label, state); tex.needsUpdate = true; }, drop() { scene.remove(g); cards.splice(cards.indexOf(me), 1); tex.dispose(); f.material.dispose(); me.wait?.(); me.wait = null; } }; // whoever waits is never left hanging
     me.paint('new'); scene.add(g); cards.push(me);
     return me;
@@ -213,12 +226,13 @@ export function createGuardian() {
     // distance at which the 3.65-unit shield fills the asked share of the height
     camera.userData.z = 3.65 / (2 * Math.tan((camera.fov * Math.PI) / 360) * place.s);
     camera.setViewOffset(w, hgt, (0.5 - place.x) * w, (0.5 - place.y + drifted * 0.42) * hgt, w, hgt);
+    scene.background.offset.y = place.y - drifted * 0.42 - 0.6; // the horizon stays just under the Guardian
     scene.fog.near = camera.userData.z; scene.fog.far = camera.userData.z + 15;
   }
   const ro = new ResizeObserver(fit);
   const io = new IntersectionObserver((e) => { onScreen = e.at(-1).isIntersecting; });
 
-  const V = new T.Vector3(), C = new T.Color(), STEEL = new T.Color('#56675d'), DEEP = new T.Color('#2c3a33');
+  const V = new T.Vector3(), C = new T.Color(), STEEL = new T.Color('#a7b7cd'), DEEP = new T.Color('#6f82a0');
   let time = 0;
   function step(dt) {
     time += dt;
@@ -249,7 +263,7 @@ export function createGuardian() {
     orbits.forEach((o, i) => { o.userData.spin.rotation.z += o.userData.v * dt * (1 + now.spin * 0.35) * (1 - lock * 0.9); o.rotation.x += ((i ? 1.34 : 1.12) * (1 - lock) + lock * (i ? 0.5 : 2.6) - o.rotation.x) * k; });
     metal.color.copy(STEEL).lerp(tone, 0.12 + lock * 0.3); darkMetal.color.copy(DEEP).lerp(tone, 0.08 + lock * 0.22); // the metal takes a little of the mood
     dial.rotation.z += dt * 0.05;
-    for (let i = 0; i < TICKS; i++) { const wave = Math.max(0, Math.sin((i / TICKS) * TAU * 2 - time * (1 + now.spin * 1.3))) ** 6; dial.setColorAt(i, C.set('#3c5246').lerp(tone, Math.min(1, wave + flash + lock))); }
+    for (let i = 0; i < TICKS; i++) { const wave = Math.max(0, Math.sin((i / TICKS) * TAU * 2 - time * (1 + now.spin * 1.3))) ** 6; dial.setColorAt(i, C.set('#7688a6').lerp(tone, Math.min(1, wave + flash + lock))); }
     dial.instanceColor.needsUpdate = true;
     uni.t.value = time; uni.amp.value = now.wave; uni.hit.value += dt * 0.55;
     dust.rotation.y = time * 0.012;
