@@ -89,6 +89,37 @@ function dusk() {
   return tex;
 }
 
+/** A circle of points around the Guardian. It rests as a thin ring; `open` pops the points out into a globe, the ones nearest the finger first. */
+const GLOBE = 2.5;
+function pointCircle(tone, n) {
+  const lanes = 3, all = [];
+  for (let i = 0; i < n; i++) { const z = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - z * z), a = i * 2.399963; all.push([Math.cos(a) * r, Math.sin(a) * r, z]); } // evenly spread over a globe
+  all.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); // each point goes to the nearest place on the ring, so none has to cross the shield
+  const rest = [], ball = [], seed = [];
+  all.forEach((p, i) => { const a = (i / n) * TAU - Math.PI, r = 2.34 + (i % lanes) * 0.11; rest.push(Math.cos(a) * r, Math.sin(a) * r, -0.6); ball.push(...p); seed.push(Math.random()); });
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(rest, 3)); g.setAttribute('ball', new T.Float32BufferAttribute(ball, 3)); g.setAttribute('seed', new T.Float32BufferAttribute(seed, 1));
+  const uni = { open: { value: 0 }, stir: { value: 0 }, t: { value: 0 }, phase: { value: 0 }, glow: { value: 0 }, px: { value: 1 }, turn: { value: new T.Matrix3() }, from: { value: new T.Vector2(1, 0) }, finger: { value: new T.Vector3() }, c: { value: tone } };
+  const mesh = new T.Points(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: `attribute vec3 ball; attribute float seed; uniform float open,stir,t,phase,glow,px; uniform mat3 turn; uniform vec2 from; uniform vec3 finger; varying float a,w;
+      void main(){
+        vec2 dir=normalize(position.xy); float wait=acos(clamp(dot(dir,from),-1.,1.))/3.1416*.75+seed*.25;
+        float o=clamp(open*1.7-wait*.7,0.,1.)-1.; float e=1.+2.5*o*o*o+1.5*o*o; // springs a little past its place, then settles
+        vec3 s=turn*ball; s*=${GLOBE.toFixed(2)}*(1.+stir*.16*max(0.,sin(seed*40.+t*6.)));
+        vec3 p=mix(position,s,e);
+        float near=exp(-dot(p.xy-finger.xy,p.xy-finger.xy)*1.6)*finger.z; p*=1.+near*.16;
+        float pulse=pow(max(0.,sin(atan(dir.y,dir.x)*2.-phase)),6.);
+        float edge=smoothstep(.45,1.,length(p.xy)/${GLOBE.toFixed(2)}); // quiet over the shield, bright around it
+        float shown=mix(1.,mix(.16,1.,edge)*(p.z<0.?.6:1.),clamp(e,0.,1.));
+        w=clamp(pulse*.8+near+glow,0.,1.); a=shown*(.5+.5*w+.2*clamp(e,0.,1.));
+        vec4 m=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m;
+        gl_PointSize=max(1.5,px*(.045+.03*clamp(e,0.,1.)*(.6+seed*.8)+.035*near+.02*pulse)*projectionMatrix[1][1]/-m.z);
+      }`,
+    fragmentShader: `uniform vec3 c; varying float a,w; void main(){ float r=length(gl_PointCoord-.5); if(r>.5) discard; gl_FragColor=vec4(mix(mix(vec3(.55,.64,.78),c,.45),mix(c,vec3(1.),.08),w),a*smoothstep(.5,.32,r));\n#include <colorspace_fragment>\n}` }));
+  mesh.frustumCulled = false; // the shader moves them
+  return { mesh, uni };
+}
+
 export function createGuardian() {
   const canvas = document.createElement('canvas');
   canvas.className = 'gl'; canvas.setAttribute('aria-hidden', 'true');
@@ -139,19 +170,17 @@ export function createGuardian() {
   eye.add(spinner, core, socket, glow);
   const ringGlow = spill(bleed((x) => x.arc(0, 0, 0.74, 0, TAU)), -0.1, eye);
 
-  /* orbits: two tilted rings with a bright bead each, and a dial of ticks */
-  const orbits = [[2.36, 0.018, 1.12, 0.25], [2.72, 0.012, 1.34, -0.42]].map(([r, w, rx, ry], i) => {
+  /* one tilted orbit with a bright bead, and the circle of points */
+  const orbits = [[2.3, 0.016, 1.12, 0.25]].map(([r, w, rx, ry]) => {
     const g = new T.Group(), spin = new T.Group();
     spin.add(new T.Mesh(new T.TorusGeometry(r, w, 8, 200), new T.MeshStandardMaterial({ color: '#a9b9c9', metalness: 1, roughness: 0.3 })));
     const bead = new T.Mesh(new T.SphereGeometry(0.075, 18, 12), lit(1.6)); bead.position.x = r;
     const halo = new T.Sprite(glow.material.clone()); halo.material.color = tone; halo.material.opacity = 0.32; halo.scale.setScalar(0.8); halo.position.x = r;
-    spin.add(bead, halo); g.add(spin); g.rotation.set(rx, ry, 0); g.userData = { spin, v: i ? -0.42 : 0.6 };
+    spin.add(bead, halo); g.add(spin); g.rotation.set(rx, ry, 0); g.userData = { spin, v: 0.6 };
     root.add(g);
     return g;
   });
-  const TICKS = 90, dial = new T.InstancedMesh(new T.BoxGeometry(0.02, 0.13, 0.02), new T.MeshBasicMaterial({ transparent: true, opacity: 0.9 }), TICKS);
-  { const m = new T.Object3D(); for (let i = 0; i < TICKS; i++) { const a = (i / TICKS) * TAU; m.position.set(Math.cos(a) * 2.42, Math.sin(a) * 2.42, 0); m.rotation.z = a - Math.PI / 2; m.scale.y = i % 5 ? 0.6 : 1.3; m.updateMatrix(); dial.setMatrixAt(i, m.matrix); dial.setColorAt(i, tone); } }
-  dial.position.z = -0.75; root.add(dial);
+  const points = pointCircle(tone, small ? 330 : 540); root.add(points.mesh);
 
   /* the old dotted paper, as a living floor */
   let floor, dust;
@@ -201,6 +230,49 @@ export function createGuardian() {
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
 
+  /* Dragging the Guardian: the globe of points opens under the finger, turns with it, keeps the throw and closes again. Vertical swipes still scroll the page (see touch-action in app.css). */
+  const turn = new T.Quaternion(), dq = new T.Quaternion(), axis = new T.Vector3(), swing = { x: 0, y: 0 };
+  const spinBy = (x, y) => { const len = Math.hypot(x, y); if (len > 1e-5) turn.premultiply(dq.setFromAxisAngle(axis.set(-y / len, x / len, 0), len / GLOBE)); }; // x, y: how far the surface moves, in scene units
+  let hinted = false, grab = null, open = 0, stir = 0, hover = 0, hint = 0;
+  /** Where a screen position falls around the Guardian, in scene units; null away from it or on something you press. */
+  function around(e) {
+    if (!place || still.matches || !canvas.isConnected || e.target.closest?.('a, button, input, textarea, select, label, summary, dialog, .slot, .panel, .page')) return null;
+    const per = 3.65 / (place.s * size[1]), x = (e.clientX - place.x * size[0]) * per, y = ((place.y - drifted * 0.42) * size[1] - e.clientY) * per;
+    return { x, y, per, on: Math.hypot(x, y) < GLOBE * 1.12 };
+  }
+  addEventListener('pointerdown', (e) => {
+    const at = e.isPrimary && e.button === 0 && around(e);
+    if (!at || !at.on) return;
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY, per: at.per, at: e.timeStamp, live: e.pointerType === 'mouse' }; // a finger may only be about to scroll: wait for a real drag
+    swing.x = swing.y = 0; points.uni.finger.value.set(at.x, at.y, points.uni.finger.value.z); aimFrom(at);
+    if (grab.live) document.documentElement.dataset.grab = 'on';
+  }, { passive: true });
+  const aimFrom = (at) => { if (open < 0.05) { const l = Math.hypot(at.x, at.y) || 1; points.uni.from.value.set(at.x / l, at.y / l); } };
+  addEventListener('pointermove', (e) => {
+    if (!grab) {
+      const at = e.pointerType === 'mouse' && around(e);
+      hover = at && at.on ? 1 : 0;
+      if (hover) points.uni.finger.value.set(at.x, at.y, points.uni.finger.value.z);
+      if (hover) document.documentElement.dataset.grab = 'can'; else delete document.documentElement.dataset.grab;
+      return;
+    }
+    if (e.pointerId !== grab.id) return;
+    const dx = (e.clientX - grab.x) * grab.per, dy = (grab.y - e.clientY) * grab.per, dt = Math.max(0.004, (e.timeStamp - grab.at) / 1000);
+    if (!grab.live) { if (Math.hypot(dx, dy) < 6 * grab.per) return; grab.live = true; }
+    spinBy(dx, dy);
+    const v = 1 - Math.exp(-dt * 25); swing.x += (dx / dt - swing.x) * v; swing.y += (dy / dt - swing.y) * v;
+    grab.x = e.clientX; grab.y = e.clientY; grab.at = e.timeStamp;
+    const f = points.uni.finger.value; f.x += dx; f.y += dy;
+  }, { passive: true });
+  const letGo = (e) => {
+    if (!grab || e.pointerId !== grab.id) return;
+    if (!grab.live || e.timeStamp - grab.at > 90) swing.x = swing.y = 0; // it had stopped before letting go
+    const top = 14, v = Math.hypot(swing.x, swing.y); if (v > top) { swing.x *= top / v; swing.y *= top / v; }
+    grab = null; delete document.documentElement.dataset.grab;
+  };
+  addEventListener('pointerup', letGo, { passive: true }); addEventListener('pointercancel', letGo, { passive: true });
+  addEventListener('selectstart', (e) => { if (grab?.live) e.preventDefault(); });
+
   /* Three levels. A device that struggles loses scenery first, and never drops below 1.5 pixels per point. */
   const SHARP = [2, 1.75, 1.5];
   function setLevel(n) { level = n; floor.visible = n < 2; dust.visible = n < 1; fit(); }
@@ -212,7 +284,7 @@ export function createGuardian() {
     aim(); if (!place) place = { ...want };
     const dpr = Math.min(devicePixelRatio || 1, SHARP[level]);
     renderer.setPixelRatio(dpr); renderer.setSize(w, hgt, false);
-    uni.px.value = dpr;
+    uni.px.value = dpr; points.uni.px.value = dpr * hgt * 0.5;
     camera.aspect = w / hgt; size = [w, hgt]; frameIt();
     if (still.matches) settle();
   }
@@ -232,8 +304,26 @@ export function createGuardian() {
   const ro = new ResizeObserver(fit);
   const io = new IntersectionObserver((e) => { onScreen = e.at(-1).isIntersecting; });
 
-  const V = new T.Vector3(), C = new T.Color(), STEEL = new T.Color('#a7b7cd'), DEEP = new T.Color('#6f82a0');
+  const V = new T.Vector3(), STEEL = new T.Color('#a7b7cd'), DEEP = new T.Color('#6f82a0');
   let time = 0;
+  let lean = 0, nod = 0;
+  function turnPoints(dt, k) {
+    const u = points.uni, dragging = !!grab?.live, speed = Math.hypot(swing.x, swing.y);
+    if (!dragging) { spinBy(swing.x * dt, swing.y * dt); const f = Math.exp(-dt * 1.9); swing.x *= f; swing.y *= f; }
+    else if (performance.now() - grab.at > 60) { swing.x *= Math.exp(-dt * 12); swing.y *= Math.exp(-dt * 12); } // holding still
+    hint = Math.max(0, hint - dt);
+    const reading = mood === MOODS.scan, wide = !held && (dragging || speed > 0.9 || hint > 0 || reading);
+    open += ((wide ? 1 : 0) - open) * (1 - Math.exp(-dt * (wide ? 5.5 : 3.6)));
+    if (open < 0.004 && !wide) turn.identity();
+    if (reading) spinBy(dt * 3, 0); else if (hint > 0) spinBy(dt * 1.6, 0);
+    stir += (Math.min(1, speed / 9) - stir) * k;
+    // the shield gives a little toward the drag, then comes back
+    lean += ((dragging ? T.MathUtils.clamp(swing.x * 0.06, -0.5, 0.5) : 0) - lean) * k; nod += ((dragging ? T.MathUtils.clamp(-swing.y * 0.04, -0.3, 0.3) : 0) - nod) * k;
+    const f = u.finger.value; f.z += ((dragging ? 1 : hover * 0.5) - f.z) * k;
+    u.open.value = open; u.stir.value = stir; u.t.value = time; u.phase.value += dt * (1 + now.spin * 1.3); u.glow.value = Math.min(1, flash + lock);
+    u.turn.value.setFromMatrix4(M4.makeRotationFromQuaternion(turn));
+  }
+  const M4 = new T.Matrix4();
   function step(dt) {
     time += dt;
     const k = 1 - Math.exp(-dt * 5), fast = 1 - Math.exp(-dt * 11);
@@ -247,7 +337,7 @@ export function createGuardian() {
     if (Math.abs(pushed - drifted) > 0.0005) { drifted += (pushed - drifted) * fast; frameIt(); }
     if (place && Math.abs(want.x - place.x) + Math.abs(want.y - place.y) + Math.abs(want.s - place.s) > 0.0005) { for (const p of ['x', 'y', 's']) place[p] += (want[p] - place[p]) * k; frameIt(); }
     const beat = 0.5 + 0.5 * Math.sin(time * now.beat * 2);
-    body.rotation.set(-0.08 + pointer.sy * 0.16 + Math.sin(time * 0.6) * 0.035, -0.34 + pointer.sx * 0.42 + Math.sin(time * 0.45) * 0.1, Math.sin(time * 0.5) * 0.02);
+    body.rotation.set(-0.08 + nod + pointer.sy * 0.16 + Math.sin(time * 0.6) * 0.035, -0.34 + lean + pointer.sx * 0.42 + Math.sin(time * 0.45) * 0.1, Math.sin(time * 0.5) * 0.02);
     body.position.y = Math.sin(time * 0.9) * 0.07;
     shells.forEach((s, i) => { s.position.z = -(i + 1) * 0.55 * now.spread + Math.sin(time * 1.1 + i) * 0.04; });
     spinner.rotation.z -= now.spin * dt;
@@ -260,11 +350,9 @@ export function createGuardian() {
     coreMat.emissiveIntensity = 1.15 + beat * 0.55 + flash * 1.6; ringMat.emissiveIntensity = 0.78 + flash * 0.9; seamMat.emissiveIntensity = 0.85 + beat * 0.4 + flash * 1.1;
     glow.material.opacity = 0.1 + beat * 0.06 + flash * 0.22; seamGlow.opacity = 0.42 + beat * 0.12 + flash * 0.4; ringGlow.opacity = 0.4 + flash * 0.4;
     rim.intensity = 3.5 + beat * 2 + flash * 14;
-    orbits.forEach((o, i) => { o.userData.spin.rotation.z += o.userData.v * dt * (1 + now.spin * 0.35) * (1 - lock * 0.9); o.rotation.x += ((i ? 1.34 : 1.12) * (1 - lock) + lock * (i ? 0.5 : 2.6) - o.rotation.x) * k; });
+    orbits.forEach((o) => { o.userData.spin.rotation.z += o.userData.v * dt * (1 + now.spin * 0.35) * (1 - lock * 0.9); o.rotation.x += (1.12 * (1 - lock) + lock * 2.6 - o.rotation.x) * k; });
     metal.color.copy(STEEL).lerp(tone, 0.12 + lock * 0.3); darkMetal.color.copy(DEEP).lerp(tone, 0.08 + lock * 0.22); // the metal takes a little of the mood
-    dial.rotation.z += dt * 0.05;
-    for (let i = 0; i < TICKS; i++) { const wave = Math.max(0, Math.sin((i / TICKS) * TAU * 2 - time * (1 + now.spin * 1.3))) ** 6; dial.setColorAt(i, C.set('#7688a6').lerp(tone, Math.min(1, wave + flash + lock))); }
-    dial.instanceColor.needsUpdate = true;
+    turnPoints(dt, k);
     uni.t.value = time; uni.amp.value = now.wave; uni.hit.value += dt * 0.55;
     dust.rotation.y = time * 0.012;
 
@@ -330,6 +418,7 @@ export function createGuardian() {
       if (host) { ro.unobserve(host); io.unobserve(host); host.classList.remove('has-gl'); }
       host = el; onScreen = true; // `place` is kept, so the camera travels from where it was
       if (!el) { canvas.remove(); return; }
+      if (!hinted) { hinted = true; hint = 1.5; } // once, so people see that it opens
       el.prepend(canvas); el.classList.add('has-gl'); ro.observe(el); io.observe(el); fit();
     },
     /** The page scrolls past; the Guardian, further away, moves less. */
