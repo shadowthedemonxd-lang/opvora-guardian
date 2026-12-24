@@ -2,7 +2,7 @@
 // Everything shown here is a demo and says so. No real account, card or person is involved, and nothing leaves the page.
 import { assess, refusedBy, understand } from './guard.js';
 import { accounts, account, freeze, pay, onAccounts, BANKS } from './accounts.js';
-import { peso, engrave } from './wallet.js';
+import { peso, engrave, face } from './wallet.js';
 import { art } from './art.js';
 import { asleep, showWindow, turnOff, watch } from './bank-window.js';
 import { t, getLang, onLang } from '../i18n.js';
@@ -146,20 +146,25 @@ export function startHome({ guardian, isHome, attachHome }) {
         dialog.scrollTop = 0;
       };
       const allow = (state = 'ok') => { if (!login && !from.live) pay(from, e.merchant, e.amount); log({ ...entry, state }); finish(); };
+      /** The thing itself: their own card, and on top the receipt or the phone that is the trouble. Still, and readable as text. */
+      const evidence = (after = '') => h('div', { class: `proof${after && ` proof--${after}`}` }, h('div', { class: 'proof__card' }, face(from.id)),
+        after ? h('span', { class: 'proof__tag' }, icon(after === 'on' ? 'i-cross' : 'i-tick'), t(`al.tag.${after}`))
+          : login ? h('div', { class: 'proof__phone' }, icon('i-pin'), h('b', {}, e.city), h('span', {}, t('al.newPhone')))
+            : h('div', { class: 'proof__slip' }, h('span', {}, shop(e)), h('b', {}, amount), when && h('span', {}, t('al.night', { time: when }))));
       const choice = (label, sub, ic, cls, onclick) => h('button', { class: `go ${cls}`, type: 'button', onclick }, icon(ic), h('span', {}, h('b', {}, label), h('small', {}, sub)));
 
       const ask = () => {
         navigator.vibrate?.([120, 60, 120]);
         say('ask', [
           h('h1', {}, t(`al.${from.live ? 'late' : kind}.title`, { n: amount })),
-          h('p', { class: 'where' }, login ? `${bank}. ${t('al.login', { city: e.city })}` : [shop(e), when && t('al.night', { time: when }), t('al.from', { bank })].filter(Boolean).join(', ')),
+          evidence(),
           h('ul', { class: 'why' }, verdict.reasons.map((r) => h('li', {}, t(`why.${r.id}`, { n: r.n?.toLocaleString('en-US') })))),
-          h('p', {}, t(login ? 'al.waitLogin' : from.live ? 'al.late' : 'al.wait'))], [
+          h('p', {}, t(login ? 'al.waitLogin' : from.live ? 'al.late' : 'al.wait')),
+          h('p', { class: 'demo' }, t(from.live ? 'al.demoLive' : 'g.demo'))], [
           h('h2', {}, t('al.title')),
           h('div', { class: 'duo' },
             choice(t('al.no'), t(login ? 'al.noLogin.sub' : 'al.no.sub', { bank }), 'i-cross', 'go--no', stop),
-            choice(t(login ? 'al.yesLogin' : 'al.yes'), t(login ? 'al.yesLogin.sub' : from.live ? 'al.yesLate.sub' : 'al.yes.sub'), 'i-tick', 'go--yes', login ? who : why)),
-          h('p', { class: 'demo' }, t(from.live ? 'al.demoLive' : 'g.demo'))]);
+            choice(t(login ? 'al.yesLogin' : 'al.yes'), t(login ? 'al.yesLogin.sub' : from.live ? 'al.yesLate.sub' : 'al.yes.sub'), 'i-tick', 'go--yes', login ? who : why))]);
       };
       const answer = (reason) => {
         if (reason === 'shopping') pass = { why: 'shopping', until: Date.now() + 3 * HOUR };
@@ -180,7 +185,7 @@ export function startHome({ guardian, isHome, attachHome }) {
             h('label', { for: 'al-who' }, t('al.whoLabel')), h('div', {}, input), go(t('al.whoGo'), 'i-tick', { type: 'submit' }))]);
       };
       const steps = (key) => h('ol', { class: 'steps' }, [1, 2, 3].map((n) => h('li', {}, t(`al.${key}.${n}`, { bank }))));
-      const over = (step, key, fine) => say(step, [h('h1', {}, t(`al.${key}.done`, { bank }))], [steps(key), go(t('al.ok'), 'i-tick', { onclick: finish }), fine && h('p', { class: 'fine' }, t(fine))]);
+      const over = (step, key, fine) => say(step, [h('h1', {}, t(`al.${key}.done`, { bank })), evidence(step === 'late' ? 'on' : login ? 'blocked' : 'off')], [h('div', { class: 'paper' }, steps(key)), go(t('al.ok'), 'i-tick', { onclick: finish }), fine && h('p', { class: 'fine' }, t(fine))]);
       const stop = async () => {
         if (!from.live) { if (!login) freeze(from.id, true); log({ ...entry, state: 'stopped' }); return over('done', kind, 'al.real'); }
         // a real button in a real window: say what is true at each moment, and never claim it worked before the bank says so
@@ -191,6 +196,7 @@ export function startHome({ guardian, isHome, attachHome }) {
         if (!off) showWindow();
       };
 
+      dialog.style.setProperty('--lines', engrave('main', '#fff'));
       dialog.showModal(); ask();
       guardian()?.attach(null); // nothing is drawn behind a warning
     });

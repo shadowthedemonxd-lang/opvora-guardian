@@ -57,7 +57,7 @@ const saveDesign = () => { try { localStorage.setItem(DESIGN_KEY, JSON.stringify
 /* ---------- one card ---------- */
 const kindOf = (a) => t(a.kind === 'credit' ? 'w.owe' : 'w.have');
 /** The face of a card. tag: 'button' when it can be pressed, 'div' when it is only shown. */
-function face(id, tag = 'div', attrs = {}) {
+export function face(id, tag = 'div', attrs = {}) {
   const main = id === 'main', lines = plate(main ? 'main' : account(id)?.bank || id);
   const el = h(tag, { class: `pay${main ? ' pay--main' : ''}`, ...attrs }, h('span', { class: 'pay__in' },
     h('span', { class: 'pay__lines', 'aria-hidden': 'true', style: `-webkit-mask-image:${lines};mask-image:${lines}` }, h('i')),
