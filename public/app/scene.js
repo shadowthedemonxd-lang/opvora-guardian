@@ -1,22 +1,22 @@
 // The Guardian in 3D: OPVORA's shield, broken ring and core, built as a real object that does the work on screen.
 // Movements fly in as small cards, pass in front of the ring to be checked, and drop into the activity list below.
-// One canvas for the whole app. CSS places the shield with --gx, --gy (centre) and --gs (height).
-// Drawn straight to the screen at full sharpness: no post-processing passes, the glow is painted into two textures instead.
-// That is what keeps it crisp and light enough for phones.
+// One see-through canvas for the whole app. CSS places the shield with --gx, --gy (centre) and --gs (height), and paints the sky itself.
+// Made for phones: only the part of the screen around the shield is ever drawn, 30 times a second while nothing happens and 60 when
+// something does, never while it is out of sight, and a phone that still struggles gets a picture that only moves when it matters.
 import * as T from '/vendor/three.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const TAU = Math.PI * 2;
-/** c colour, spin ring speed, gap opening left in the ring (0 = shut), spread distance between the shells, wave floor height, beat core pulse */
+/** c colour, spin ring speed, gap opening left in the ring (0 = shut), spread distance between the shells, beat core pulse */
 const MOODS = {
-  calm: { c: '#9fcdf7', spin: 0.35, gap: 0.24, spread: 1, wave: 0.16, beat: 0.9 },
-  relaxed: { c: '#b8b4f3', spin: 0.2, gap: 0.34, spread: 1.15, wave: 0.12, beat: 0.6 },
-  scan: { c: '#b9defc', spin: 6.5, gap: 0.42, spread: 1.7, wave: 0.42, beat: 4.5 },
-  danger: { c: '#ff5f52', spin: 0, gap: 0, spread: 0.12, wave: 0.55, beat: 5.5 },
-  careful: { c: '#ffa94f', spin: 0.7, gap: 0.12, spread: 0.6, wave: 0.3, beat: 2.4 },
-  fine: { c: '#86abff', spin: 0.4, gap: 0.2, spread: 0.9, wave: 0.18, beat: 1 },
-  safe: { c: '#68d99d', spin: 0.3, gap: 0, spread: 0.8, wave: 0.16, beat: 0.8 },
-  unknown: { c: '#c2ccd6', spin: 0.5, gap: 0.5, spread: 1.3, wave: 0.14, beat: 0.6 },
+  calm: { c: '#9fcdf7', spin: 0.35, gap: 0.24, spread: 1, beat: 0.9 },
+  relaxed: { c: '#b8b4f3', spin: 0.2, gap: 0.34, spread: 1.15, beat: 0.6 },
+  scan: { c: '#b9defc', spin: 6.5, gap: 0.42, spread: 1.7, beat: 4.5 },
+  danger: { c: '#ff5f52', spin: 0, gap: 0, spread: 0.12, beat: 5.5 },
+  careful: { c: '#ffa94f', spin: 0.7, gap: 0.12, spread: 0.6, beat: 2.4 },
+  fine: { c: '#86abff', spin: 0.4, gap: 0.2, spread: 0.9, beat: 1 },
+  safe: { c: '#68d99d', spin: 0.3, gap: 0, spread: 0.8, beat: 0.8 },
+  unknown: { c: '#c2ccd6', spin: 0.5, gap: 0.5, spread: 1.3, beat: 0.6 },
 };
 
 /** Soft studio light, cool on one side and rosy on the other, so metal and glass have something to reflect. */
@@ -46,9 +46,10 @@ export function shieldShape(k = 1) {
   s.lineTo(x(8.5), y(11)); s.closePath();
   return s;
 }
+const LITE = matchMedia('(max-width: 900px), (pointer: coarse)').matches; // phones and tablets: rounder shapes than anyone can see are left out
 const shell = (outer, inner, depth, bevel) => {
-  const s = shieldShape(outer); s.holes.push(new T.Path(shieldShape(inner).getPoints(40)));
-  const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 6, curveSegments: 40 });
+  const s = shieldShape(outer); s.holes.push(new T.Path(shieldShape(inner).getPoints(LITE ? 16 : 40)));
+  const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: LITE ? 2 : 6, curveSegments: LITE ? 16 : 40 });
   g.translate(0, 0, -depth / 2);
   return g;
 };
@@ -58,7 +59,7 @@ class Ring extends T.Curve {
   constructor(r) { super(); this.r = r; }
   getPoint(t, out = new T.Vector3()) { return out.set(Math.cos(t * TAU) * this.r, Math.sin(t * TAU) * this.r, 0); }
 }
-const SEG = 160, RAD = 18;
+const SEG = LITE ? 96 : 160, RAD = LITE ? 10 : 18;
 
 function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -74,19 +75,6 @@ function bleed(draw) {
   const x = c.getContext('2d'); x.translate(256, 256); x.scale(102.4, -102.4); x.lineJoin = 'round'; x.strokeStyle = '#fff';
   for (let i = 0; i < 26; i++) { x.globalAlpha = 0.012 + i * 0.0012; x.lineWidth = 1.15 * (1 - i / 26) ** 1.5 + 0.03; x.beginPath(); draw(x); x.stroke(); }
   return new T.CanvasTexture(c);
-}
-
-/** The evening sky behind everything: slate blue, one warm line of rose at the horizon. A little grain keeps the fade from showing steps. */
-function dusk() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
-  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
-  [[0, '#232f48'], [0.34, '#2c3a58'], [0.54, '#5a5674'], [0.64, '#95707f'], [0.69, '#b5877f'], [0.74, '#7c6379'], [0.86, '#34405e'], [1, '#232f48']].forEach(([at, color]) => g.addColorStop(at, color));
-  x.fillStyle = g; x.fillRect(0, 0, 128, 512);
-  const px = x.getImageData(0, 0, 128, 512);
-  for (let i = 0; i < px.data.length; i += 4) { const n = (Math.random() - 0.5) * 3; for (let j = 0; j < 3; j++) px.data[i + j] += n; }
-  x.putImageData(px, 0, 0);
-  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-  return tex;
 }
 
 /** A circle of points around the Guardian. It rests as a thin ring; `open` pops the points out into a globe, the ones nearest the finger first. */
@@ -123,13 +111,12 @@ function pointCircle(tone, n) {
 export function createGuardian() {
   const canvas = document.createElement('canvas');
   canvas.className = 'gl'; canvas.setAttribute('aria-hidden', 'true');
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); // throws without WebGL; the caller keeps the flat logo
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: LITE ? 'default' : 'high-performance' }); // throws without WebGL; the caller keeps the flat logo
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.toneMappingExposure = 1.2;
-  const small = matchMedia('(max-width: 900px)').matches;
-  const Metal = small ? T.MeshStandardMaterial : T.MeshPhysicalMaterial, coat = (o) => (small ? {} : o); // phones skip the second, clear layer of varnish
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 80);
-  scene.background = dusk();
+  renderer.setClearColor(0, 0);
+  const Metal = LITE ? T.MeshStandardMaterial : T.MeshPhysicalMaterial, coat = (o) => (LITE ? {} : o); // phones skip the second, clear layer of varnish
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.5, 160);
   scene.fog = new T.Fog('#3a4664', 11, 27);
   scene.environment = studio(renderer);
 
@@ -160,11 +147,11 @@ export function createGuardian() {
 
   const eye = new T.Group(); eye.position.set(0, 0.125, 0.34); body.add(eye);
   const ringGeo = new T.TubeGeometry(new Ring(0.74), SEG, 0.13, RAD, true), ringMat = lit(1.9);
-  const ring = new T.Mesh(ringGeo, ringMat), capGeo = new T.SphereGeometry(0.13, 20, 14);
+  const ring = new T.Mesh(ringGeo, ringMat), capGeo = new T.SphereGeometry(0.13, 12, 8);
   const capA = new T.Mesh(capGeo, ringMat), capB = new T.Mesh(capGeo, ringMat), spinner = new T.Group();
   spinner.add(ring, capA, capB);
-  const coreMat = lit(2.6), core = new T.Mesh(new T.SphereGeometry(0.27, 40, 28), coreMat);
-  const socket = new T.Mesh(new T.TorusGeometry(0.44, 0.05, 14, 60), metal);
+  const coreMat = lit(2.6), core = new T.Mesh(new T.SphereGeometry(0.27, LITE ? 22 : 40, LITE ? 14 : 28), coreMat);
+  const socket = new T.Mesh(new T.TorusGeometry(0.44, 0.05, LITE ? 8 : 14, LITE ? 36 : 60), metal);
   const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: tone, blending: T.AdditiveBlending, transparent: true, opacity: 0.5, depthWrite: false }));
   glow.material.color = tone; glow.scale.setScalar(4.6); glow.position.z = -0.5;
   eye.add(spinner, core, socket, glow);
@@ -173,28 +160,14 @@ export function createGuardian() {
   /* one tilted orbit with a bright bead, and the circle of points */
   const orbits = [[2.3, 0.016, 1.12, 0.25]].map(([r, w, rx, ry]) => {
     const g = new T.Group(), spin = new T.Group();
-    spin.add(new T.Mesh(new T.TorusGeometry(r, w, 8, 200), new T.MeshStandardMaterial({ color: '#a9b9c9', metalness: 1, roughness: 0.3 })));
+    spin.add(new T.Mesh(new T.TorusGeometry(r, w, LITE ? 5 : 8, LITE ? 96 : 200), new T.MeshStandardMaterial({ color: '#a9b9c9', metalness: 1, roughness: 0.3 })));
     const bead = new T.Mesh(new T.SphereGeometry(0.075, 18, 12), lit(1.6)); bead.position.x = r;
     const halo = new T.Sprite(glow.material.clone()); halo.material.color = tone; halo.material.opacity = 0.32; halo.scale.setScalar(0.8); halo.position.x = r;
     spin.add(bead, halo); g.add(spin); g.rotation.set(rx, ry, 0); g.userData = { spin, v: 0.6 };
     root.add(g);
     return g;
   });
-  const points = pointCircle(tone, small ? 330 : 540); root.add(points.mesh);
-
-  /* the old dotted paper, as a living floor */
-  let floor, dust;
-  const uni = { t: { value: 0 }, amp: { value: 0.16 }, hit: { value: 9 }, c: { value: tone }, px: { value: 1 } };
-  { const pts = []; for (let x = -15; x <= 15; x += small ? 0.46 : 0.34) for (let z = -13; z <= 7; z += small ? 0.46 : 0.34) pts.push(x, 0, z);
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
-    floor = new T.Points(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: `uniform float t,amp,hit,px; varying float v,w; void main(){ vec3 p=position; float d=length(p.xz); float s=sin(d*1.25-t*1.7)*amp+sin(p.x*.6+t*.7)*amp*.6; float k=exp(-pow((d-hit*7.)*.9,2.)); p.y+=s+k*.55; v=smoothstep(15.,2.,d); w=clamp(s*1.6+.35,0.,1.)*.55+k; vec4 m=modelViewMatrix*vec4(p,1.); gl_PointSize=px*(20.+k*22.)/-m.z; gl_Position=projectionMatrix*m; }`,
-      fragmentShader: `uniform vec3 c; varying float v,w; void main(){ float r=length(gl_PointCoord-.5); if(r>.5) discard; gl_FragColor=vec4(mix(vec3(.36,.44,.55),c,clamp(w,0.,1.)),v*(.25+w*.75)*smoothstep(.5,.3,r));\n#include <colorspace_fragment>\n}` }));
-    floor.position.y = -2.75; scene.add(floor); }
-  { const n = small ? 90 : 170, pts = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pts[i * 3] = (Math.random() - 0.5) * 20; pts[i * 3 + 1] = Math.random() * 9 - 3; pts[i * 3 + 2] = Math.random() * -9 + 3; }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pts, 3));
-    dust = new T.Points(g, new T.PointsMaterial({ size: 0.05, map: glowTex, color: '#f3dcd4', transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }));
-    scene.add(dust); }
+  const points = pointCircle(tone, LITE ? 330 : 540); root.add(points.mesh);
 
   const key = new T.DirectionalLight('#f8f3ec', 1.6); key.position.set(-3, 6, 6);
   const rim = new T.PointLight(tone, 26, 14); rim.color = tone; rim.position.set(0, 0.3, 2.6);
@@ -202,7 +175,7 @@ export function createGuardian() {
 
   /* ---------- movement cards ---------- */
   const path = new T.CatmullRomCurve3([[6.5, 3.2, -8], [4.1, 2.2, -2.6], [2, 0.7, 1.7], [0, 0.12, 2.3], [-0.35, -1.1, 2.7], [-0.2, -3.2, 2.9], [0.1, -6, 2]].map((p) => new T.Vector3(...p)));
-  const cardGeo = new T.RoundedBoxGeometry(1.5, 0.86, 0.09, 5, 0.09), faceGeo = new T.PlaneGeometry(1.42, 0.78);
+  const cardGeo = new T.RoundedBoxGeometry(1.5, 0.86, 0.09, LITE ? 2 : 5, 0.09), faceGeo = new T.PlaneGeometry(1.42, 0.78);
   const cards = [];
   function face(ctx, { title, value }, state) {
     const C = { new: ['#f3f1ec', '#232f48'], ok: ['#cdf0de', '#123f2b'], bad: ['#ff7a6e', '#2c0a08'] }[state];
@@ -218,14 +191,14 @@ export function createGuardian() {
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
     const g = new T.Group(), f = new T.Mesh(faceGeo, new T.MeshBasicMaterial({ map: tex, toneMapped: true, color: '#e6e6e6' }));
     f.position.z = 0.047;
-    g.add(new T.Mesh(cardGeo, new T.MeshPhysicalMaterial({ color: '#dfe6ee', roughness: 0.3, metalness: 0.1, clearcoat: 1 })), f);
+    g.add(new T.Mesh(cardGeo, new Metal({ color: '#dfe6ee', roughness: 0.3, metalness: 0.1, ...coat({ clearcoat: 1 }) })), f);
     const me = { g, label, t: 0, state: 'new', wait: null, paint(state) { me.state = state; face(cv.getContext('2d'), label, state); tex.needsUpdate = true; }, drop() { scene.remove(g); cards.splice(cards.indexOf(me), 1); tex.dispose(); f.material.dispose(); me.wait?.(); me.wait = null; } }; // whoever waits is never left hanging
     me.paint('new'); scene.add(g); cards.push(me);
     return me;
   }
 
   /* ---------- mood, camera ---------- */
-  let mood = MOODS.calm, now = { ...mood }, target = new T.Color(mood.c), drift = 0, drifted = 0, level = 0, place = null, want = { x: 0.5, y: 0.5, s: 0.6 }, size = [1, 1];
+  let mood = MOODS.calm, now = { ...mood }, target = new T.Color(mood.c), drift = 0, gliding = false, level = 0, place = null, want = { x: 0.5, y: 0.5, s: 0.6 }, size = [1, 1];
   let host = null, onScreen = true, shake = 0, flash = 0, held = null, lock = 0;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
@@ -237,7 +210,7 @@ export function createGuardian() {
   /** Where a screen position falls around the Guardian, in scene units; null away from it or on something you press. */
   function around(e) {
     if (!place || still.matches || !canvas.isConnected || e.target.closest?.('a, button, input, textarea, select, label, summary, dialog, .slot, .panel, .page')) return null;
-    const per = 3.65 / (place.s * size[1]), x = (e.clientX - place.x * size[0]) * per, y = ((place.y - drifted * 0.42) * size[1] - e.clientY) * per;
+    const per = 3.65 / (place.s * size[1]), x = (e.clientX - place.x * size[0]) * per, y = (place.y * size[1] - drift * (1 - LAG) * innerHeight - e.clientY) * per;
     return { x, y, per, on: Math.hypot(x, y) < GLOBE * 1.12 };
   }
   addEventListener('pointerdown', (e) => {
@@ -273,34 +246,52 @@ export function createGuardian() {
   addEventListener('pointerup', letGo, { passive: true }); addEventListener('pointercancel', letGo, { passive: true });
   addEventListener('selectstart', (e) => { if (grab?.live) e.preventDefault(); });
 
-  /* Three levels. A device that struggles loses scenery first, and never drops below 1.5 pixels per point. */
-  const SHARP = [2, 1.75, 1.5];
-  function setLevel(n) { level = n; floor.visible = n < 2; dust.visible = n < 1; fit(); }
+  /* Four levels. A device that struggles loses fine detail first, then the extra frames, then all movement that nobody asked for. */
+  const SHARP = [2, 1.6, 1.3, 1.15];
+  let box = [0, 0, 1, 1];
+  function setLevel(n) { level = n; orbits.forEach((o) => { o.visible = n < 2; }); shells[1].visible = n < 3; fit(); }
 
+  /** The rectangle worth drawing: around the Guardian, and on to the right edge, where the movements come from. */
+  function roomFor(w, hgt) {
+    const top = Math.min(place.y - place.s, want.y - want.s), end = Math.max(place.y + place.s, want.y + want.s), left = Math.min(place.x - (place.s * hgt) / w, want.x - (want.s * hgt) / w);
+    const x = Math.max(0, Math.floor(left * w)), y = Math.max(0, Math.floor(top * hgt));
+    return [x, y, Math.max(2, w - x), Math.max(2, Math.min(hgt, Math.ceil(end * hgt)) - y)];
+  }
   function fit() {
     if (!host) return;
     const w = host.clientWidth, hgt = host.clientHeight;
     if (!w || !hgt) return;
     aim(); if (!place) place = { ...want };
     const dpr = Math.min(devicePixelRatio || 1, SHARP[level]);
-    renderer.setPixelRatio(dpr); renderer.setSize(w, hgt, false);
-    uni.px.value = dpr; points.uni.px.value = dpr * hgt * 0.5;
-    camera.aspect = w / hgt; size = [w, hgt]; frameIt();
-    if (still.matches) settle();
+    size = [w, hgt]; box = roomFor(w, hgt);
+    renderer.setPixelRatio(dpr); renderer.setSize(box[2], box[3], false);
+    Object.assign(canvas.style, { left: `${box[0]}px`, top: `${box[1]}px`, width: `${box[2]}px`, height: `${box[3]}px` });
+    points.uni.px.value = dpr * hgt * 0.5;
+    camera.aspect = w / hgt; frameIt(); slide();
+    if (still.matches) settle(); else renderer.render(scene, camera); // a resized canvas is empty until drawn
   }
   /** Where CSS wants the Guardian on this stage; the camera glides there. */
   function aim() {
     const css = getComputedStyle(host), num = (k, d) => parseFloat(css.getPropertyValue(k)) || d;
     want = { x: num('--gx', 0.5), y: num('--gy', 0.5), s: num('--gs', 0.6) };
   }
+  const away = () => place && Math.abs(want.x - place.x) + Math.abs(want.y - place.y) + Math.abs(want.s - place.s) > 0.0005;
   function frameIt() {
     const [w, hgt] = size;
     // distance at which the 3.65-unit shield fills the asked share of the height
     camera.userData.z = 3.65 / (2 * Math.tan((camera.fov * Math.PI) / 360) * place.s);
-    camera.setViewOffset(w, hgt, (0.5 - place.x) * w, (0.5 - place.y + drifted * 0.42) * hgt, w, hgt);
-    scene.background.offset.y = place.y - drifted * 0.42 - 0.6; // the horizon stays just under the Guardian
+    camera.setViewOffset(w, hgt, (0.5 - place.x) * w + box[0], (0.5 - place.y) * hgt + box[1], box[2], box[3]);
     scene.fog.near = camera.userData.z; scene.fog.far = camera.userData.z + 15;
   }
+  /** The page scrolls: the picture lags a little behind and fades. Only the finished picture moves, nothing is drawn again. */
+  function slide() {
+    const v = host?.closest('dialog') ? 0 : drift;
+    canvas.style.transform = v ? `translate3d(0, ${(v * LAG * size[1]).toFixed(1)}px, 0)` : '';
+    canvas.style.opacity = v ? Math.max(0, 1 - v * (LITE ? 3.2 : 1.5)).toFixed(2) : '';
+    gone = v * (LITE ? 3.2 : 1.5) >= 1;
+  }
+  const LAG = 0.34;
+  let gone = false;
   const ro = new ResizeObserver(fit);
   const io = new IntersectionObserver((e) => { onScreen = e.at(-1).isIntersecting; });
 
@@ -327,15 +318,14 @@ export function createGuardian() {
   function step(dt) {
     time += dt;
     const k = 1 - Math.exp(-dt * 5), fast = 1 - Math.exp(-dt * 11);
-    for (const p of ['spin', 'spread', 'wave', 'beat']) now[p] += (mood[p] - now[p]) * k;
+    for (const p of ['spin', 'spread', 'beat']) now[p] += (mood[p] - now[p]) * k;
     now.gap += (mood.gap - now.gap) * fast;
     tone.lerp(target, 1 - Math.exp(-dt * 7));
     flash *= Math.exp(-dt * 3.2); shake *= Math.exp(-dt * 5); lock += ((held ? 1 : 0) - lock) * fast;
     pointer.sx += (pointer.x - pointer.sx) * k; pointer.sy += (pointer.y - pointer.sy) * k;
 
-    const pushed = host?.closest('dialog') ? 0 : drift; // the alarm has its own screen: the page behind it doesn't matter
-    if (Math.abs(pushed - drifted) > 0.0005) { drifted += (pushed - drifted) * fast; frameIt(); }
-    if (place && Math.abs(want.x - place.x) + Math.abs(want.y - place.y) + Math.abs(want.s - place.s) > 0.0005) { for (const p of ['x', 'y', 's']) place[p] += (want[p] - place[p]) * k; frameIt(); }
+    if (away()) { gliding = true; for (const p of ['x', 'y', 's']) place[p] += (want[p] - place[p]) * k; frameIt(); }
+    else if (gliding) { gliding = false; place = { ...want }; fit(); } // arrived: draw only the new spot
     const beat = 0.5 + 0.5 * Math.sin(time * now.beat * 2);
     body.rotation.set(-0.08 + nod + pointer.sy * 0.16 + Math.sin(time * 0.6) * 0.035, -0.34 + lean + pointer.sx * 0.42 + Math.sin(time * 0.45) * 0.1, Math.sin(time * 0.5) * 0.02);
     body.position.y = Math.sin(time * 0.9) * 0.07;
@@ -353,15 +343,12 @@ export function createGuardian() {
     orbits.forEach((o) => { o.userData.spin.rotation.z += o.userData.v * dt * (1 + now.spin * 0.35) * (1 - lock * 0.9); o.rotation.x += (1.12 * (1 - lock) + lock * 2.6 - o.rotation.x) * k; });
     metal.color.copy(STEEL).lerp(tone, 0.12 + lock * 0.3); darkMetal.color.copy(DEEP).lerp(tone, 0.08 + lock * 0.22); // the metal takes a little of the mood
     turnPoints(dt, k);
-    uni.t.value = time; uni.amp.value = now.wave; uni.hit.value += dt * 0.55;
-    dust.rotation.y = time * 0.012;
-
     for (const m of [...cards]) {
       const stop = m === held ? 0.5 : 2;
       m.t = Math.min(stop, m.t + dt * (m === held ? 0.5 : 0.21) * (m.t > 0.42 && m.t < 0.56 ? 0.5 : 1));
       if (m.t >= 0.5 && m.state === 'new') {
         m.paint(m === held ? 'bad' : 'ok');
-        flash = 1; uni.hit.value = 0;
+        flash = 1;
         if (m === held) { shake = 1; mood = MOODS.danger; target.set(mood.c); }
         m.wait?.(); m.wait = null;
       }
@@ -381,22 +368,26 @@ export function createGuardian() {
 
   // Speed is judged over whole seconds of real frames. A covered or just-woken tab runs slowly on its own, so those seconds don't count.
   // Phones saving battery cap every page at 30 frames: if drawing less doesn't help, the cap is not ours, so the scenery comes back for good.
-  let last = 0, sum = 0, count = 0, bad = 0, skip = false, before = 0, capped = false, good = 0, retries = 0;
+  let last = 0, sum = 0, count = 0, bad = 0, before = 0, capped = false, good = 0, retries = 0, was = false;
   function judge(gap) {
-    if (capped || gap > 120) { sum = count = 0; return; }
+    if (capped || gap > 160) { sum = count = 0; return; }
     sum += gap; count++;
-    if (sum < 1500) return;
+    if (sum < 1200) return;
     const average = sum / count; sum = count = 0;
-    if (before && average > before * 0.88 && average < 40) { capped = true; setLevel(0); return; }
+    if (before && average > before * 0.88 && average < 36) { capped = true; setLevel(0); return; }
     before = 0; bad = average > 22 ? bad + 1 : 0; good = average < 18.5 ? good + 1 : 0;
-    if (level && good >= 4 && retries < 3) { good = 0; retries++; setLevel(level - 1); return; } // it was a passing hiccup: give the detail back
-    if (bad >= 2 && level < 2) { bad = 1; before = average; setLevel(level + 1); }
+    if (level && level < 3 && good >= 4 && retries < 2) { good = 0; retries++; setLevel(level - 1); return; } // it was a passing hiccup: give the detail back
+    if ((bad >= 2 || average > 45) && level < 3) { bad = 1; before = average; setLevel(level + 1); }
   }
+  /** Is there something to see, beyond the Guardian breathing? */
+  const lively = () => cards.length > 0 || !!grab?.live || gliding || away() || open > 0.01 || flash > 0.02 || shake > 0.02 || hover > 0 || mood === MOODS.scan || Math.abs(tone.r - target.r) + Math.abs(tone.g - target.g) + Math.abs(tone.b - target.b) > 0.01;
   renderer.setAnimationLoop((ms) => {
-    if (still.matches || !host || !onScreen || document.hidden || !canvas.width) { last = ms; sum = count = 0; return; }
-    if (drifted > 0.9 && (skip = !skip)) return; // scrolled away behind the page: every other frame is plenty
-    const gap = ms - last; last = ms;
-    if (drifted <= 0.9) judge(gap);
+    if (still.matches || !host || !onScreen || gone || document.hidden || !canvas.width) { last = ms; sum = count = 0; was = false; return; }
+    const busy = lively(), gap = ms - last;
+    if (!busy && (level > 2 || (LITE && gap < 30))) { if (level > 2) last = ms; was = false; return; }
+    last = ms;
+    if (busy && was) judge(gap);
+    was = busy;
     step(Math.min(0.05, gap / 1000)); renderer.render(scene, camera);
   });
 
@@ -405,7 +396,6 @@ export function createGuardian() {
   canvas.addEventListener('webglcontextrestored', () => host?.classList.add('has-gl'));
 
   if (navigator.deviceMemory <= 2 || navigator.connection?.saveData) level = 1;
-  floor.visible = level < 2; dust.visible = level < 1;
   const warm = card({ title: '', value: '' }); // its shaders are prepared now, not when the first payment flies in
   const ready = renderer.compileAsync(scene, camera).catch(() => {}).then(() => warm.drop());
 
@@ -422,13 +412,13 @@ export function createGuardian() {
       el.prepend(canvas); el.classList.add('has-gl'); ro.observe(el); io.observe(el); fit();
     },
     /** The page scrolls past; the Guardian, further away, moves less. */
-    scroll(v) { if (!still.matches) drift = v; },
-    aim() { if (host) { aim(); if (still.matches) { place = { ...want }; frameIt(); settle(); } } },
-    mood(name) { mood = MOODS[name] || MOODS.calm; target.set(mood.c); if (name !== 'calm' && name !== 'scan') { flash = 1; uni.hit.value = 0; } if (still.matches) { tone.copy(target); settle(); } },
+    scroll(v) { if (v === drift || still.matches) return; drift = v; slide(); },
+    aim() { if (!host) return; aim(); if (!away()) return; if (still.matches) place = { ...want }; fit(); }, // the drawn area must hold the whole way there
+    mood(name) { mood = MOODS[name] || MOODS.calm; target.set(mood.c); if (name !== 'calm' && name !== 'scan') { flash = 1; } if (still.matches) { tone.copy(target); settle(); } },
     /** One movement goes by; resolves at the moment it is checked. */
     pass(label) { return new Promise((ok) => { if (still.matches || document.hidden || !host) return ok(); card(label).wait = ok; }); },
     /** A movement is caught and held in front of the ring; resolves when the ring shuts on it. */
     hold(label) { return new Promise((ok) => { cards.slice().forEach((c) => c.t < 0.5 && c.drop()); held = card(label); held.wait = ok; if (still.matches) { held.t = 0.5; settle(); } else if (document.hidden) held.t = 0.5; }); },
-    release(okay) { if (!held) return; const c = held; held = null; if (okay) { c.paint('ok'); if (still.matches) c.drop(); } else { c.drop(); flash = 1; uni.hit.value = 0; } if (still.matches) settle(); },
+    release(okay) { if (!held) return; const c = held; held = null; if (okay) { c.paint('ok'); if (still.matches) c.drop(); } else { c.drop(); flash = 1; } if (still.matches) settle(); },
   };
 }

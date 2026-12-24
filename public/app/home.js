@@ -2,14 +2,18 @@
 // Everything shown here is a demo and says so. No real account, card or person is involved, and nothing leaves the page.
 import { assess, refusedBy, understand } from './guard.js';
 import { accounts, account, freeze, pay, onAccounts, BANKS } from './accounts.js';
-import { peso } from './wallet.js';
+import { peso, engrave } from './wallet.js';
+import { art } from './art.js';
 import { t, getLang, onLang } from '../i18n.js';
 import { $, h, icon, reduceMotion } from '../shared.js';
 
 const HOUR = 3600e3;
 const clock = (ms) => new Intl.DateTimeFormat(getLang() === 'es' ? 'es-MX' : 'en', { hour: 'numeric', minute: '2-digit' }).format(ms);
 const ICON = { bag: 'i-bag', bus: 'i-bus', coin: 'i-coin', bolt: 'i-bolt', phone: 'i-mobile', person: 'i-person', card: 'i-card', pin: 'i-pin' };
-const chip = (name) => h('span', { class: 'ic', 'aria-hidden': 'true' }, icon(ICON[name]));
+const chip = (name, tint) => h('span', { class: 'ic', 'aria-hidden': 'true', ...(tint ? { style: `--tint:${tint}` } : {}) }, icon(ICON[name]));
+/** A situation, as a drawn scene you can press. */
+const scene = (id, title, sub, onclick) => h('button', { type: 'button', class: `scene scene--${id}`, style: `--lines:${engrave(SCENE_LINES[id], id === 'friend' ? '#4b3a22' : '#fff')}`, onclick }, art(id), h('span', { class: 'scene__say' }, h('b', {}, title), h('span', {}, sub)));
+const SCENE_LINES = { charge: 'main', burst: 'santander', far: 'nu', friend: 'azteca' };
 /** A choice: what it is, what it does. */
 const tile = (name, title, sub, onclick) => h('button', { type: 'button', class: 'tile', onclick }, chip(name), h('span', { class: 'mv__main' }, h('b', {}, title), h('span', {}, sub)), icon('i-chevron'));
 /** The main button. */
@@ -57,18 +61,22 @@ export function startHome({ guardian, isHome, attachHome }) {
   const name = (e) => (e.type === 'login' ? t('g.login', { who: e.person || t('g.unknown') }) : t(`shop.${e.key}`));
   function paintFeed(fresh) {
     $('#g-feed').replaceChildren(...feed.slice(0, 5).map((e, i) => h('li', { class: `mv mv--${e.state}${fresh && !i ? ' is-new' : ''}` },
-      chip(e.icon),
+      chip(e.icon, BANKS[e.bank]?.tint),
       h('span', { class: 'mv__main' }, h('b', {}, name(e)), h('span', {}, [BANKS[e.bank]?.name, e.state === 'ok' ? clock(e.at) : t(`g.st.${e.state}`)].filter(Boolean).join(', '))),
       h('b', { class: 'mv__n' }, e.type === 'login' ? e.city : `-${peso(e.amount)}`))));
-    $('#g-count').textContent = t('g.count', { n: checked });
+    $('#g-count').replaceChildren(...[t('g.checked'), String(checked)].map((x) => h('span', {}, x)));
+    if (fresh && !reduceMotion()) { // the receipt feeds out one line
+      const list = $('#g-feed'), line = list.firstChild.offsetHeight;
+      list.animate([{ transform: `translateY(${-line}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    }
   }
   function paintTry() {
-    $('#g-try').replaceChildren(...Object.entries(TRIALS).map(([id, x]) => tile(x.icon, t(`try.${id}`), t(`try.${id}.sub`), () => run(id))));
+    $('#g-try').replaceChildren(...Object.entries(TRIALS).map(([id, x]) => scene(id, t(`try.${id}`), t(`try.${id}.sub`), () => run(id))));
   }
   function paintTrust() {
-    $('#g-trust').replaceChildren(...habits.trusted.map((p) => h('li', {}, chip('person'), h('span', { class: 'mv__main' }, h('b', {}, p.name), h('span', {}, t('g.from', { city: p.city }))),
+    $('#g-trust').replaceChildren(...habits.trusted.map((p) => h('li', {}, h('span', { class: 'face', 'aria-hidden': 'true' }, p.name[0]), h('span', { class: 'mv__main' }, h('b', {}, p.name), h('span', {}, t('g.from', { city: p.city }))),
       h('button', { class: 'btn btn--line btn--sm', type: 'button', 'aria-label': t('g.removeName', { name: p.name }), onclick: () => { habits.trusted = habits.trusted.filter((q) => q !== p); paintTrust(); } }, t('g.remove')))),
-    ...(habits.trusted.some((p) => p.name === 'Sofía') ? [] : [h('li', {}, chip('person'), h('span', { class: 'mv__main' }, h('b', {}, 'Sofía'), h('span', {}, t('g.from', { city: 'Madrid' }))),
+    ...(habits.trusted.some((p) => p.name === 'Sofía') ? [] : [h('li', {}, h('span', { class: 'face face--out', 'aria-hidden': 'true' }, 'S'), h('span', { class: 'mv__main' }, h('b', {}, 'Sofía'), h('span', {}, t('g.from', { city: 'Madrid' }))),
       h('button', { class: 'btn btn--line btn--sm', type: 'button', onclick: () => { habits.trusted.push({ name: 'Sofía', city: 'Madrid' }); paintTrust(); } }, t('g.add')))]));
   }
   function show(el) { el.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }); }

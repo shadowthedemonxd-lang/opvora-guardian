@@ -34,6 +34,8 @@ const PLATES = {
   azteca: { x: 270, y: 60, n: 20, r: (a, i) => (12 + i * 11) * (1 + 0.12 * Math.cos(8 * a - i * 0.45)) },
 };
 const plates = {};
+/** The same engraving as a plain picture, for the drawn scenes. */
+export const engrave = (id, color) => { plate(id); return plates[id].replace('%23000', encodeURIComponent(color)).replace('stroke-width%3D%22.7%22', 'stroke-width%3D%22.7%22%20stroke-opacity%3D%22.2%22'); };
 function plate(id) {
   if (plates[id]) return plates[id];
   const { x, y, n, r } = PLATES[id] || PLATES.hsbc, STEP = 150;
@@ -105,6 +107,10 @@ export function startWallet({ go, onDeal }) {
     offBtn.hidden = !accounts().length; offBtn.textContent = t(off ? 'w.allOn' : 'w.allOff'); offBtn.dataset.off = String(!!off);
     const sum = totals();
     $('#w-spent').textContent = accounts().length ? [t('w.spent', { n: peso(sum.spent) }), sum.owe && t('w.oweAll', { n: peso(sum.owe) })].filter(Boolean).join(' ') : t('w.none');
+    const parts = SPENDS.map((k) => [k, accounts().reduce((n, a) => n + a.spent[k], 0)]);
+    $('#w-bar').replaceChildren(...parts.map(([k, n]) => h('i', { 'data-kind': k, style: `flex-grow:${n}` })));
+    $('#w-key').replaceChildren(...parts.map(([k, n]) => h('div', { 'data-kind': k }, h('dt', {}, t(`sp.${k}`)), h('dd', {}, peso(n)))));
+    $('#w-bar').hidden = $('#w-key').hidden = !sum.spent;
   }
   /** Deal the cards out, or gather them. Starts from wherever each card is on screen right now, so it can be reversed halfway. */
   function deal(next) {
@@ -121,11 +127,14 @@ export function startWallet({ go, onDeal }) {
   offBtn.addEventListener('click', () => freeze('all', offBtn.dataset.off !== 'true'));
 
   /* ---------- Accounts: the list ---------- */
+  /** The top of a card, sticking out of the wallet. */
+  const pocketed = (href, lines, attrs, name, sub, money, off) => h('li', {}, h('a', { class: `poke${off ? ' is-off' : ''}`, href, ...attrs },
+    h('span', { class: 'pay__lines', 'aria-hidden': 'true', style: `-webkit-mask-image:${plate(lines)};mask-image:${plate(lines)}` }, h('i')),
+    h('span', { class: 'mv__main' }, h('b', {}, name), h('span', {}, sub)), h('b', { class: 'mv__n' }, peso(money, true)), icon('i-chevron')));
   function paintList() {
     $('#acc-rows').replaceChildren(
-      h('li', {}, h('a', { class: 'arow', href: '#/accounts/guardian' }, h('span', { class: 'arow__card', 'data-finish': design.finish }), h('span', { class: 'mv__main' }, h('b', {}, 'Guardian'), h('span', {}, t('acc.mainSub'))), h('b', { class: 'mv__n' }, peso(totals().have, true)), icon('i-chevron'))),
-      ...accounts().map((a) => h('li', {}, h('a', { class: 'arow', href: `#/accounts/${a.id}` }, h('span', { class: 'arow__card', style: `--tint:${BANKS[a.bank].tint}` }),
-        h('span', { class: 'mv__main' }, h('b', {}, BANKS[a.bank].name), h('span', {}, a.controls.frozen ? t('w.isOff') : a.kind === 'credit' ? kindOf(a) : `•••• ${a.last4}`)), h('b', { class: 'mv__n' }, peso(a.balance, true)), icon('i-chevron')))));
+      pocketed('#/accounts/guardian', 'main', { 'data-finish': design.finish }, 'Guardian', t('acc.mainSub'), totals().have),
+      ...accounts().map((a) => pocketed(`#/accounts/${a.id}`, a.bank, { style: `--tint:${BANKS[a.bank].tint}` }, BANKS[a.bank].name, a.controls.frozen ? t('w.isOff') : a.kind === 'credit' ? kindOf(a) : `•••• ${a.last4}`, a.balance, a.controls.frozen)));
     $('#acc-link').hidden = Object.keys(BANKS).every((b) => account(b));
   }
 
@@ -142,12 +151,12 @@ export function startWallet({ go, onDeal }) {
       h('div', { class: 'one' },
         h('div', { class: 'one__card' }, face(main ? 'main' : id)),
         h('div', { class: 'one__head' }, h('h1', { tabindex: '-1' }, main ? t('acc.main') : BANKS[a.bank].name), h('p', { class: 'lead' }, main ? t('acc.mainLead') : `${kindOf(a)}: ${peso(a.balance, true)}`))),
-      main && h('section', { class: 'set', 'aria-labelledby': 'one-design' }, h('h2', { id: 'one-design' }, t('acc.design')),
+      main && h('section', { class: 'set panel', 'aria-labelledby': 'one-design' }, h('h2', { id: 'one-design' }, t('acc.design')),
         h('div', { class: 'finishes', role: 'group', 'aria-label': t('acc.design') }, FINISHES.map((f) => h('button', { type: 'button', 'aria-pressed': String(f === design.finish), 'data-finish': f, onclick: (e) => { design.finish = f; saveDesign(); changed(); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, h('i'), t(`fin.${f}`)))),
         h('label', { class: 'field' }, h('span', {}, t('acc.name')), h('input', { type: 'text', id: 'card-name', maxlength: 22, autocomplete: 'off', placeholder: t('w.yourName'), value: design.name, oninput: (e) => { design.name = e.target.value.trimStart(); saveDesign(); paint(box.querySelector('.pay'), 'main'); paint(mainCard, 'main'); } }))),
-      h('section', { class: 'set', 'aria-labelledby': 'one-spent' }, h('h2', { id: 'one-spent' }, t('acc.spent', { n: peso(total) })),
-        h('dl', { class: 'spends' }, spends.map(([k, n]) => h('div', {}, h('dt', {}, t(`sp.${k}`)), h('dd', {}, peso(n)), h('i', { 'aria-hidden': 'true', style: `transform:scaleX(${(n / top).toFixed(3)})` }))))),
-      h('section', { class: 'set', 'aria-labelledby': 'one-rules' }, h('h2', { id: 'one-rules' }, t('acc.rules')),
+      h('section', { class: 'set panel', 'aria-labelledby': 'one-spent' }, h('h2', { id: 'one-spent' }, t('acc.spent', { n: peso(total) })),
+        h('dl', { class: 'spends' }, spends.map(([k, n]) => h('div', {}, h('dt', {}, t(`sp.${k}`)), h('dd', {}, peso(n)), n > 0 && h('i', { 'aria-hidden': 'true', 'data-kind': k, style: `transform:scaleX(${(n / top).toFixed(3)})` }))))),
+      h('section', { class: 'set panel', 'aria-labelledby': 'one-rules' }, h('h2', { id: 'one-rules' }, t('acc.rules')),
         main ? switchRow('r-on', t('r.allOn'), t('r.allOnSub'), !(accounts().length && accounts().every((x) => x.controls.frozen)), (v) => freeze('all', !v))
           : [switchRow('r-on', t('r.on'), t('r.onSub'), !a.controls.frozen, (v) => freeze(id, !v)),
             switchRow('r-net', t('r.online'), t('r.onlineSub'), a.controls.online, (v) => { a.controls.online = v; changed(); }),

@@ -392,3 +392,6 @@ section { padding-block: clamp(64px, 7.5vw, 112px); }
   .nav__start svg { display: none; }
 }
 @media (max-width: 359px) { .brand__word { display: none; } .nav__ask { display: none; } }
+
+/* phones: a solid bar. A blurred one is worked out again on every frame of a scroll */
+@media (max-width: 900px) { .nav.is-scrolled { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; } }

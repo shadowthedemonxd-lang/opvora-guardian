@@ -12,14 +12,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/app/app.css">
+  <link rel="stylesheet" href="/app/objects.css">
   <script>try { const d = document.documentElement, t = localStorage.getItem('opvora-theme'), s = localStorage.getItem('opvora-text'); if (t === 'light') d.dataset.theme = t; else if (t === 'system') delete d.dataset.theme; if (s === 'l' || s === 'xl') d.dataset.size = s; if (localStorage.getItem('opvora-lang') === 'es') d.lang = 'es-MX'; } catch {}</script>
   <script type="module" src="/app/main.js"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="app.skip">Skip to content</a>
 
-  <!-- The far layer: the Guardian's world fills the screen, everything else floats in front of it -->
-  <div class="world" id="world" aria-hidden="true"><svg class="stage__flat"><use href="/icons.svg#i-logo"/></svg><div class="world__veil" id="veil"></div></div>
+  <!-- The far layer: sky, hills and the Guardian. The hills carry the same engraved lines as the cards -->
+  <div class="sky" aria-hidden="true"><div class="land"><i class="air"></i><svg class="hills" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMin slice"><g class="hill hill--1"><path d="M-96 56Q-48 43 -24 41Q0 38 24 39Q48 40 72 42Q96 44 120 46Q144 48 168 48Q192 49 216 49Q240 50 264 51Q288 52 312 55Q336 57 360 60Q384 63 408 64Q432 66 456 65Q480 63 504 61Q528 58 552 55Q576 52 600 52Q624 52 648 56Q672 60 696 67Q720 73 744 80Q768 87 792 93Q816 98 840 100Q864 102 888 103Q912 103 936 103Q960 103 984 103Q1008 103 1032 103Q1056 102 1080 100Q1104 98 1128 93Q1152 88 1176 82Q1200 75 1224 69Q1248 63 1272 60Q1296 57 1320 57Q1344 58 1368 61Q1392 64 1416 66Q1440 69 1464 70Q1488 71 1512 69V620H-96Z"/></g><g class="hill hill--2"><path d="M-96 106Q-48 109 -24 111Q0 114 24 117Q48 120 72 122Q96 124 120 123Q144 122 168 119Q192 116 216 114Q240 111 264 111Q288 111 312 115Q336 119 360 126Q384 134 408 142Q432 150 456 156Q480 162 504 165Q528 167 552 167Q576 167 600 166Q624 165 648 165Q672 164 696 163Q720 162 744 159Q768 157 792 152Q816 147 840 139Q864 132 888 126Q912 119 936 115Q960 111 984 111Q1008 112 1032 115Q1056 118 1080 122Q1104 125 1128 127Q1152 128 1176 126Q1200 124 1224 119Q1248 115 1272 111Q1296 107 1320 104Q1344 101 1368 100Q1392 99 1416 99Q1440 98 1464 97Q1488 96 1512 95V620H-96Z"/><path class="hill__lines" d="M-144 121Q-72 123 -36 126Q0 129 36 134Q72 138 108 138Q144 138 180 133Q216 129 252 127Q288 126 324 134Q360 141 396 153Q432 164 468 172Q504 179 540 180Q576 181 612 180Q648 178 684 177Q720 176 756 171Q792 166 828 157Q864 147 900 138Q936 130 972 128Q1008 127 1044 132Q1080 137 1116 140Q1152 143 1188 139Q1224 135 1260 129Q1296 122 1332 119Q1368 116 1404 115Q1440 114 1476 113Q1512 111 1548 110M-144 137Q-72 139 -36 142Q0 145 36 149Q72 153 108 153Q144 153 180 148Q216 144 252 143Q288 142 324 149Q360 156 396 167Q432 178 468 186Q504 193 540 194Q576 195 612 193Q648 192 684 191Q720 189 756 185Q792 181 828 171Q864 162 900 154Q936 145 972 144Q1008 143 1044 148Q1080 152 1116 155Q1152 158 1188 154Q1224 150 1260 144Q1296 138 1332 135Q1368 132 1404 131Q1440 131 1476 129Q1512 127 1548 126M-144 153Q-72 154 -36 157Q0 160 36 164Q72 168 108 168Q144 168 180 164Q216 160 252 159Q288 157 324 164Q360 171 396 182Q432 193 468 200Q504 207 540 207Q576 208 612 207Q648 206 684 204Q720 203 756 199Q792 195 828 186Q864 177 900 169Q936 161 972 159Q1008 158 1044 163Q1080 168 1116 170Q1152 173 1188 169Q1224 165 1260 160Q1296 154 1332 151Q1368 148 1404 147Q1440 147 1476 145Q1512 143 1548 142M-144 169Q-72 170 -36 173Q0 176 36 180Q72 183 108 183Q144 183 180 179Q216 175 252 174Q288 173 324 180Q360 186 396 197Q432 207 468 214Q504 220 540 221Q576 222 612 221Q648 219 684 218Q720 217 756 213Q792 209 828 200Q864 192 900 184Q936 176 972 175Q1008 174 1044 178Q1080 183 1116 185Q1152 188 1188 184Q1224 181 1260 175Q1296 170 1332 167Q1368 164 1404 163Q1440 163 1476 161Q1512 159 1548 158"/></g><g class="hill hill--3"><path d="M-96 238Q-48 254 -24 258Q0 263 24 263Q48 263 72 261Q96 258 120 256Q144 253 168 251Q192 249 216 246Q240 244 264 239Q288 234 312 227Q336 220 360 212Q384 204 408 199Q432 193 456 191Q480 190 504 193Q528 196 552 201Q576 205 600 208Q624 211 648 211Q672 210 696 205Q720 201 744 196Q768 190 792 186Q816 182 840 180Q864 179 888 179Q912 179 936 179Q960 179 984 179Q1008 178 1032 178Q1056 178 1080 181Q1104 183 1128 190Q1152 196 1176 206Q1200 216 1224 227Q1248 237 1272 245Q1296 252 1320 254Q1344 257 1368 254Q1392 252 1416 248Q1440 244 1464 241Q1488 237 1512 236V620H-96Z"/><path class="hill__lines" d="M-144 238Q-72 265 -36 272Q0 280 36 279Q72 278 108 275Q144 271 180 268Q216 265 252 259Q288 253 324 242Q360 231 396 222Q432 213 468 212Q504 212 540 218Q576 225 612 228Q648 231 684 226Q720 221 756 213Q792 206 828 202Q864 199 900 199Q936 199 972 199Q1008 199 1044 199Q1080 200 1116 208Q1152 216 1188 231Q1224 246 1260 258Q1296 270 1332 271Q1368 273 1404 267Q1440 262 1476 258Q1512 254 1548 254M-144 257Q-72 283 -36 290Q0 297 36 296Q72 296 108 292Q144 288 180 285Q216 282 252 277Q288 271 324 261Q360 250 396 241Q432 232 468 232Q504 232 540 238Q576 244 612 247Q648 250 684 245Q720 240 756 233Q792 226 828 222Q864 219 900 219Q936 220 972 219Q1008 219 1044 219Q1080 220 1116 228Q1152 235 1188 250Q1224 264 1260 276Q1296 287 1332 289Q1368 290 1404 285Q1440 280 1476 276Q1512 272 1548 272M-144 275Q-72 300 -36 307Q0 314 36 314Q72 313 108 310Q144 306 180 303Q216 300 252 295Q288 289 324 279Q360 269 396 261Q432 252 468 252Q504 251 540 257Q576 263 612 266Q648 269 684 264Q720 260 756 253Q792 246 828 243Q864 240 900 240Q936 240 972 239Q1008 239 1044 240Q1080 240 1116 248Q1152 255 1188 269Q1224 283 1260 294Q1296 305 1332 306Q1368 308 1404 303Q1440 298 1476 294Q1512 290 1548 291M-144 294Q-72 318 -36 325Q0 332 36 331Q72 330 108 327Q144 324 180 321Q216 318 252 313Q288 307 324 298Q360 288 396 280Q432 272 468 271Q504 271 540 277Q576 282 612 285Q648 288 684 283Q720 279 756 272Q792 266 828 263Q864 260 900 260Q936 260 972 260Q1008 259 1044 260Q1080 261 1116 268Q1152 275 1188 288Q1224 301 1260 312Q1296 323 1332 324Q1368 326 1404 321Q1440 316 1476 312Q1512 309 1548 309M-144 313Q-72 336 -36 343Q0 349 36 348Q72 348 108 344Q144 341 180 339Q216 336 252 331Q288 326 324 317Q360 307 396 299Q432 292 468 291Q504 291 540 296Q576 302 612 304Q648 307 684 303Q720 298 756 292Q792 286 828 283Q864 280 900 280Q936 280 972 280Q1008 280 1044 280Q1080 281 1116 288Q1152 294 1188 307Q1224 320 1260 330Q1296 340 1332 342Q1368 343 1404 338Q1440 334 1476 330Q1512 327 1548 327M-144 332Q-72 354 -36 360Q0 366 36 366Q72 365 108 362Q144 359 180 356Q216 354 252 349Q288 344 324 335Q360 326 396 319Q432 311 468 311Q504 311 540 316Q576 321 612 324Q648 326 684 322Q720 318 756 312Q792 306 828 303Q864 300 900 300Q936 301 972 300Q1008 300 1044 300Q1080 301 1116 307Q1152 314 1188 326Q1224 338 1260 348Q1296 358 1332 359Q1368 361 1404 356Q1440 352 1476 348Q1512 345 1548 345M-144 351Q-72 372 -36 378Q0 384 36 383Q72 382 108 379Q144 377 180 374Q216 372 252 367Q288 362 324 354Q360 346 396 338Q432 331 468 331Q504 330 540 335Q576 340 612 343Q648 345 684 341Q720 337 756 331Q792 326 828 323Q864 320 900 321Q936 321 972 320Q1008 320 1044 321Q1080 321 1116 327Q1152 334 1188 345Q1224 357 1260 366Q1296 376 1332 377Q1368 378 1404 374Q1440 370 1476 366Q1512 363 1548 363M-144 370Q-72 390 -36 395Q0 401 36 400Q72 400 108 397Q144 394 180 392Q216 390 252 385Q288 381 324 373Q360 365 396 358Q432 351 468 351Q504 350 540 355Q576 360 612 362Q648 364 684 361Q720 357 756 351Q792 346 828 343Q864 341 900 341Q936 341 972 341Q1008 340 1044 341Q1080 341 1116 347Q1152 353 1188 364Q1224 375 1260 384Q1296 393 1332 395Q1368 396 1404 392Q1440 387 1476 385Q1512 382 1548 382M-144 388Q-72 408 -36 413Q0 418 36 418Q72 417 108 414Q144 412 180 410Q216 407 252 403Q288 399 324 391Q360 384 396 377Q432 371 468 370Q504 370 540 375Q576 379 612 381Q648 383 684 380Q720 376 756 371Q792 366 828 363Q864 361 900 361Q936 361 972 361Q1008 361 1044 361Q1080 362 1116 367Q1152 373 1188 383Q1224 394 1260 402Q1296 411 1332 412Q1368 413 1404 409Q1440 405 1476 403Q1512 400 1548 400M-144 407Q-72 425 -36 430Q0 436 36 435Q72 434 108 432Q144 430 180 427Q216 425 252 421Q288 417 324 410Q360 403 396 396Q432 390 468 390Q504 390 540 394Q576 398 612 400Q648 402 684 399Q720 396 756 391Q792 386 828 383Q864 381 900 381Q936 381 972 381Q1008 381 1044 381Q1080 382 1116 387Q1152 392 1188 402Q1224 412 1260 421Q1296 429 1332 430Q1368 431 1404 427Q1440 423 1476 421Q1512 418 1548 418M-144 426Q-72 443 -36 448Q0 453 36 452Q72 452 108 449Q144 447 180 445Q216 443 252 439Q288 435 324 429Q360 422 396 416Q432 410 468 410Q504 410 540 414Q576 418 612 420Q648 422 684 418Q720 415 756 410Q792 406 828 403Q864 401 900 401Q936 402 972 401Q1008 401 1044 401Q1080 402 1116 407Q1152 412 1188 422Q1224 431 1260 439Q1296 446 1332 447Q1368 448 1404 445Q1440 441 1476 439Q1512 436 1548 436"/></g></svg></div></div>
+  <div class="world" id="world" aria-hidden="true"><svg class="stage__flat"><use href="/icons.svg#i-logo"/></svg></div>
 
   <div class="shell">
     <div class="side">
@@ -57,18 +59,25 @@
             <button class="btn btn--line" id="w-off" type="button"></button>
             <button class="btn btn--line when-dealt" id="w-link" type="button" data-i18n="acc.link">Link an account</button>
           </div>
-          <p class="wallet__sum" id="w-spent"></p>
+        </section>
+        <section class="month" id="w-month" aria-labelledby="w-spent">
+          <h2 class="month__say" id="w-spent"></h2>
+          <div class="month__bar" id="w-bar" aria-hidden="true"></div>
+          <dl class="month__key" id="w-key"></dl>
         </section>
         <div class="cols">
-          <section class="panel feed" aria-labelledby="feed-title">
-            <div class="panel__head"><h2 id="feed-title" data-i18n="g.feed">Recent activity</h2><span class="small" id="g-count"></span></div>
-            <ol class="feed__list" id="g-feed"></ol>
+          <section class="printer feed" aria-labelledby="feed-title">
+            <div class="paper">
+              <h2 id="feed-title" data-i18n="g.feed">Recent activity</h2>
+              <ol class="feed__list" id="g-feed"></ol>
+              <p class="paper__total" id="g-count"></p>
+            </div>
             <p class="sr-only" id="g-said" role="status"></p>
           </section>
-          <section class="panel try" aria-labelledby="try-title">
+          <section class="try" aria-labelledby="try-title">
             <h2 id="try-title" data-i18n="g.try">See it work</h2>
             <p class="panel__note" data-i18n="g.tryBody">Pick one and watch what Guardian does.</p>
-            <div class="tiles" id="g-try"></div>
+            <div class="scenes" id="g-try"></div>
           </section>
         </div>
         <p class="demo" data-i18n="g.demo">Practice accounts with pretend money. No real bank is connected yet.</p>
@@ -80,9 +89,11 @@
       <div class="wrap page" id="acc-list">
         <h1 tabindex="-1" data-i18n="acc.title">Accounts</h1>
         <p class="lead" data-i18n="acc.lede">Your Guardian card brings all your accounts together.</p>
-        <ul class="rows" id="acc-rows"></ul>
-        <button class="go" id="acc-link" type="button" data-i18n="acc.link">Link an account</button>
-        <section class="set trust" aria-labelledby="trust-title">
+        <div class="purse">
+          <ul class="purse__cards" id="acc-rows"></ul>
+          <div class="purse__front"><button class="go" id="acc-link" type="button" data-i18n="acc.link">Link an account</button></div>
+        </div>
+        <section class="set panel trust" aria-labelledby="trust-title">
           <h2 id="trust-title" data-i18n="g.trust">People you trust</h2>
           <p class="panel__note" data-i18n="g.trustBody">They can sign in from far away. Anyone else gets stopped.</p>
           <ul class="trust__list" id="g-trust"></ul>
@@ -142,7 +153,7 @@
         <a class="back" href="#/check"><svg aria-hidden="true"><use href="/icons.svg#i-back"/></svg><span data-i18n="app.back">Back</span></a>
         <h1 tabindex="-1" data-i18n="app.hist.title">History</h1>
         <p class="lead" data-i18n="app.hist.lede">What you checked before. Saved only on this device.</p>
-        <ol class="hist" id="hist-list"></ol>
+        <div class="paper" id="hist-paper"><ol class="hist" id="hist-list"></ol></div>
         <div class="blank" id="hist-empty" hidden></div>
         <button class="btn btn--line" id="hist-clear" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-trash"/></svg><span></span></button>
       </div>
@@ -178,13 +189,13 @@
       <div class="wrap page">
         <h1 tabindex="-1" data-i18n="app.help.title">What happened?</h1>
         <p class="lead" data-i18n="app.help.lede">It can happen to anyone. Tap what fits and follow the steps in order.</p>
-        <a class="btn btn--line" href="#/assistant"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span data-i18n="home.ask">Ask a question</span></a>
-        <div class="guides" id="guides"></div>
         <div class="sos">
           <h2 data-i18n="sos.title">In danger right now? (Mexico)</h2>
           <a href="tel:911"><svg aria-hidden="true"><use href="/icons.svg#i-phone"/></svg><b>911</b><span data-i18n="sos.911">Emergencies</span></a>
           <a href="tel:088"><svg aria-hidden="true"><use href="/icons.svg#i-phone"/></svg><b>088</b><span data-i18n="sos.088">Policía Cibernética, online threats and extortion</span></a>
         </div>
+        <div class="guides" id="guides"></div>
+        <a class="askme" href="#/assistant"><span class="chat__avatar" aria-hidden="true"><svg><use href="/icons.svg#i-logo"/></svg></span><span class="askme__say"><b data-i18n="home.ask">Ask a question</b><span data-i18n="home.askBody">I answer in simple words</span></span><svg aria-hidden="true"><use href="/icons.svg#i-chevron"/></svg></a>
       </div>
     </section>
 
@@ -193,7 +204,7 @@
       <div class="wrap page">
         <h1 tabindex="-1" data-i18n="app.set.title">Settings</h1>
         <div class="settings">
-          <section class="set" aria-labelledby="set-look">
+          <section class="set panel" aria-labelledby="set-look">
             <h2 id="set-look" data-i18n="app.set.look">Easier to read</h2>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.lang">Language</h3></div>
@@ -209,7 +220,7 @@
             </div>
           </section>
 
-          <section class="set" aria-labelledby="set-data">
+          <section class="set panel" aria-labelledby="set-data">
             <h2 id="set-data" data-i18n="app.set.data">Your data</h2>
             <div class="set__row">
               <div class="set__text"><h3 id="keep-label" data-i18n="app.set.keep">Remember what I checked</h3><p id="keep-desc" data-i18n="app.set.keepBody">Saved only on this device. Turning it off keeps what is already saved until you clear it.</p></div>
@@ -225,7 +236,7 @@
             </div>
           </section>
 
-          <section class="set" aria-labelledby="set-about">
+          <section class="set panel" aria-labelledby="set-about">
             <h2 id="set-about" data-i18n="app.set.about">About this beta</h2>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.version">Version</h3><p data-i18n="app.set.versionBody">Public beta. OPVORA checks what you give it. It is not connected to your phone, PC or accounts yet.</p></div>

@@ -6,17 +6,18 @@ const clamp = (n) => Math.max(-1, Math.min(1, n));
 
 export function startDepth({ card, onScroll }) {
   const at = { x: 0, y: 0 }, to = { x: 0, y: 0 }, inner = card.querySelector('.pay__in'), light = card.querySelector('.pay__lines i');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches; // moving the light repaints the engraving: too much for a phone
   let running = false, last = 0;
   function frame(ms) {
     const k = 1 - Math.exp(-Math.min(0.05, (ms - last) / 1000) * 8); last = ms;
     at.x += (to.x - at.x) * k; at.y += (to.y - at.y) * k;
     inner.style.transform = `perspective(900px) rotateX(${(-at.y * 5).toFixed(2)}deg) rotateY(${(at.x * 7).toFixed(2)}deg)`;
-    light.style.transform = `translate(${(at.x * 26).toFixed(1)}%, ${(at.y * 14).toFixed(1)}%)`;
+    if (fine) light.style.transform = `translate(${(at.x * 26).toFixed(1)}%, ${(at.y * 14).toFixed(1)}%)`;
     if (Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.003) requestAnimationFrame(frame); else running = false;
   }
   const wake = () => { if (!running && !reduceMotion() && card.offsetParent) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  if (fine) {
     addEventListener('pointermove', (e) => { const b = card.getBoundingClientRect(); to.x = clamp((e.clientX - b.left - b.width / 2) / (innerWidth / 2)); to.y = clamp((e.clientY - b.top - b.height / 2) / (innerHeight / 2)); wake(); }, { passive: true });
   } else {
     // phones that report their tilt without asking (Android). iPhones would show a permission question, so they just don't get it.

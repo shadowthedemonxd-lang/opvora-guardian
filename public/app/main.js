@@ -2,7 +2,8 @@
 import { GUIDES, RULES_ES } from './strings.js';
 import { startHome, rise } from './home.js';
 import { startDepth } from './depth.js';
-import { startWallet, DESIGN_KEY } from './wallet.js';
+import { startWallet, engrave, DESIGN_KEY } from './wallet.js';
+import { art } from './art.js';
 import { t, getLang, onLang } from '../i18n.js';
 import { $, h, icon, sevLabel, analyze, streamChat, md, initPrefs, EXAMPLES, EX_LABEL } from '../shared.js';
 
@@ -147,7 +148,10 @@ form.addEventListener('submit', (e) => { e.preventDefault(); const text = input.
 
 function renderExamples() {
   const all = [...EXAMPLES.message, EXAMPLES.url[0]];
-  $('#check-examples').replaceChildren(...all.map(([key, text]) => h('button', { type: 'button', onclick: () => runCheck(typeof text === 'string' ? text : text[getLang()], { example: true }) }, EX_LABEL[getLang()][key])));
+  $('#check-examples').replaceChildren(...all.map(([key, text]) => {
+    const say = typeof text === 'string' ? text : text[getLang()];
+    return h('button', { type: 'button', class: 'sms', onclick: () => runCheck(say, { example: true }) }, h('b', {}, EX_LABEL[getLang()][key]), h('span', {}, say));
+  }));
 }
 
 /* ---------- is the AI answering? Hidden until a check has told us, so it never claims more than we know ---------- */
@@ -253,8 +257,8 @@ function renderVerdict(root, entry, { saved = false } = {}) {
         h('p', { class: 'sealtag' }, h('span', { class: 'sealtag__dot' }, icon(TONE_ICON[tone])), h('span', {}, `${t('full.risk')}: ${sevLabel(r.severity).toLowerCase()}, ${r.risk_score}/100`), entry.example && h('span', { class: 'sealtag__ex' }, t('v.example'))),
         h1,
         h('p', { class: 'lead' }, summary))),
-    h('div', { class: 'panel after' },
-      h('div', {}, h('h2', {}, t(tone === 'safe' ? 'v.nowSafe' : 'v.now')), h('ol', { class: 'steps' }, top.map((s) => h('li', {}, s)))),
+    h('div', { class: 'after' },
+      h('div', { class: 'paper' }, h('h2', {}, t(tone === 'safe' ? 'v.nowSafe' : 'v.now')), h('ol', { class: 'steps' }, top.map((s) => h('li', {}, s)))),
       h('div', { class: 'after__side' },
         h('a', { class: 'go', href: '#/check' }, t('v.another')),
         listen, share,
@@ -332,7 +336,7 @@ function showHistory(id) {
   if (entry) return renderVerdict(histDetail, entry, { saved: true });
   histClear.hidden = !hist.length;
   histEmpty.hidden = hist.length > 0;
-  $('#hist-list').hidden = !hist.length;
+  $('#hist-paper').hidden = !hist.length;
   if (!hist.length) {
     const on = keepHistory();
     histEmpty.replaceChildren(h('p', {}, t(on ? 'app.hist.empty' : 'app.hist.off')), h('a', { class: 'btn btn--lichen btn--big', href: on ? '#/check' : '#/settings' }, t(on ? 'app.hist.go' : 'app.hist.openSettings')));
@@ -410,10 +414,11 @@ suggest.addEventListener('click', (e) => { const b = e.target.closest('button');
 $('#asst-clear').addEventListener('click', () => { resetChat(); aInput.focus(); });
 
 /* ---------- it already happened ---------- */
+const GUIDE_ART = [['link', 'nu'], ['password', 'main'], ['code', 'hsbc'], ['threat', 'santander'], ['money', 'banorte'], ['account', 'azteca']]; // in the order of GUIDES
 function renderGuides() {
-  $('#guides').replaceChildren(...GUIDES[getLang()].map((g) => h('details', { class: 'guide', name: 'guide' },
-    h('summary', {}, h('span', {}, g.title, h('small', {}, g.when)), icon('i-chevron')),
-    h('div', { class: 'guide__body' },
+  $('#guides').replaceChildren(...GUIDES[getLang()].map((g, i) => h('details', { class: `guide scene--${GUIDE_ART[i][0]}`, name: 'guide' },
+    h('summary', { style: `--lines:${engrave(GUIDE_ART[i][1], GUIDE_ART[i][0] === 'code' ? '#4b3a22' : '#fff')}` }, h('span', {}, g.title, h('small', {}, g.when)), art(GUIDE_ART[i][0])),
+    h('div', { class: 'guide__body paper' },
       h('ol', { class: 'steps' }, g.steps.map((s) => h('li', {}, s))),
       h('button', { class: 'btn btn--line', type: 'button', onclick: () => askAbout(g.ask) }, icon('i-msg'), t('app.help.ask'))))));
 }
@@ -446,7 +451,7 @@ document.querySelectorAll('[data-size-set]').forEach((b) => b.addEventListener('
 
 /* ---------- language, start ---------- */
 wallet = startWallet({ go, onDeal: toWorld });
-startDepth({ card: wallet.mainCard, onScroll: (v) => { guardian?.scroll(v); $('#veil').style.opacity = Math.min(1, v * (innerWidth <= 900 ? 5 : 1.5)).toFixed(2); } }); // on phones the words scroll over the shield, so it steps back sooner
+startDepth({ card: wallet.mainCard, onScroll: (v) => guardian?.scroll(v) });
 home = startHome({ guardian: () => guardian, isHome: () => !viewEl('home').hidden && !$('#alert').open, attachHome: toWorld });
 onLang(() => { renderExamples(); paintNote(); paintStatus(); tell(noticeKey); if (!convo.length) resetChat(); renderGuides(); route(); });
 renderExamples();

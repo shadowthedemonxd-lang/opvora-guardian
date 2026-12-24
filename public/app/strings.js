@@ -39,7 +39,7 @@ addStrings({
   },
   en: {
     'app.title.home': 'Home', 'app.title.accounts': 'Accounts', 'app.nav.accounts': 'Accounts', 'home.cancel': 'Cancel', 'home.ready': 'ready', 'home.title': 'Is it a scam? Let’s check.',
-    'g.demo': 'Practice accounts with pretend money. No real bank is connected yet.', 'g.count': '{n} checked today', 'g.cardLive': 'On', 'g.cardOff': 'Off', 'g.cardOn': 'Turn it back on', 'g.back': 'Go back to normal now',
+    'g.demo': 'Practice accounts with pretend money. No real bank is connected yet.', 'g.checked': 'Checked today', 'g.cardLive': 'On', 'g.cardOff': 'Off', 'g.cardOn': 'Turn it back on', 'g.back': 'Go back to normal now',
     'g.ok.title': 'You’re protected.', 'g.ok.sub': 'Guardian is watching your {n} accounts. If something looks wrong, it stops it and asks you.',
     'g.empty.title': 'Nothing to protect yet.', 'g.empty.sub': 'Link an account and Guardian will start watching it.',
     'g.shopping.title': 'Happy shopping.', 'g.shopping.sub': 'Guardian lets more purchases through until {time}. Something really strange still gets stopped.',
@@ -95,7 +95,7 @@ addStrings({
   },
   es: {
     'app.title.home': 'Inicio', 'app.title.accounts': 'Cuentas', 'app.nav.accounts': 'Cuentas', 'home.cancel': 'Cancelar', 'home.ready': 'listo', 'home.title': '¿Será una estafa? Vamos a ver.',
-    'g.demo': 'Cuentas de práctica con dinero de mentira. Todavía no hay ningún banco real conectado.', 'g.count': '{n} revisados hoy', 'g.cardLive': 'Prendida', 'g.cardOff': 'Apagada', 'g.cardOn': 'Volver a prenderla', 'g.back': 'Volver a lo normal ya',
+    'g.demo': 'Cuentas de práctica con dinero de mentira. Todavía no hay ningún banco real conectado.', 'g.checked': 'Revisados hoy', 'g.cardLive': 'Prendida', 'g.cardOff': 'Apagada', 'g.cardOn': 'Volver a prenderla', 'g.back': 'Volver a lo normal ya',
     'g.ok.title': 'Guardian te cuida.', 'g.ok.sub': 'Está vigilando tus {n} cuentas. Si algo se ve raro, lo detiene y te pregunta.',
     'g.empty.title': 'Todavía no hay nada que cuidar.', 'g.empty.sub': 'Vincula una cuenta y Guardian empezará a vigilarla.',
     'g.shopping.title': 'Felices compras.', 'g.shopping.sub': 'Guardian deja pasar más compras hasta las {time}. Lo que sea muy raro igual lo detiene.',
