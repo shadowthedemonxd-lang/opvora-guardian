@@ -27,11 +27,11 @@
         <span class="brand__tile"><svg class="brand__mark" aria-hidden="true"><use href="/icons.svg#i-logo"/></svg></span>
         <span class="brand__word">OPVORA</span>
       </a>
-      <span class="beta" data-version>beta · v0.1.0</span>
+      <span class="beta" data-version>Beta 0.1.0</span>
       <nav class="appnav" aria-label="App" data-i18n-attr="aria-label:app.navLabel">
-        <a href="#/home" data-route="home"><svg aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span data-i18n="app.nav.home">Guardian</span></a>
+        <a href="#/home" data-route="home"><svg aria-hidden="true"><use href="/icons.svg#i-shield"/></svg><span data-i18n="app.nav.home">Home</span></a>
+        <a href="#/accounts" data-route="accounts"><svg aria-hidden="true"><use href="/icons.svg#i-card"/></svg><span data-i18n="app.nav.accounts">Accounts</span></a>
         <a href="#/check" data-route="check"><svg aria-hidden="true"><use href="/icons.svg#i-search"/></svg><span data-i18n="app.nav.check">Check</span></a>
-        <a href="#/assistant" data-route="assistant"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span data-i18n="app.nav.ask">Ask</span></a>
         <a href="#/help" data-route="help"><svg aria-hidden="true"><use href="/icons.svg#i-aid"/></svg><span data-i18n="app.nav.help">Help</span></a>
         <a href="#/settings" data-route="settings"><svg aria-hidden="true"><use href="/icons.svg#i-sliders"/></svg><span data-i18n="app.nav.settings">Settings</span></a>
       </nav>
@@ -42,53 +42,63 @@
     </div>
 
   <main id="main" tabindex="-1">
-    <!-- Home: the Guardian at work (pretend bank) -->
+    <!-- Home: how things are, the main card, what just happened (practice accounts) -->
     <section class="view" data-view="home" aria-labelledby="g-title">
-      <div class="stage stage--home">
-        <div class="stage__in" data-depth="7">
-          <p class="pill"><span class="dot" aria-hidden="true"></span><span data-i18n="g.demo">Demo with a pretend bank</span></p>
+      <div class="hall">
+        <header class="hello">
           <h1 id="g-title" tabindex="-1"></h1>
           <p class="lead" id="g-sub"></p>
-          <button class="btn btn--glass" id="g-reset" type="button" hidden></button>
-          <button class="go" id="g-cardon" type="button" hidden><span class="go__label" data-i18n="g.cardOn">Turn the card back on</span><span class="go__ic"><svg aria-hidden="true"><use href="/icons.svg#i-card"/></svg></span></button>
-        </div>
-      </div>
-      <div class="deck">
-        <section class="purse" aria-labelledby="purse-title" data-depth="24">
-          <h2 class="sr-only" id="purse-title" data-i18n="g.card">Your pretend card</h2>
-          <div class="tilt" id="g-card" data-tilt><div class="bankcard">
-            <span class="bankcard__face" aria-hidden="true"></span>
-            <div class="bankcard__top"><b data-i18n="g.bank">Pretend Bank</b><span class="bankcard__chip" aria-hidden="true"></span></div>
-            <p class="bankcard__bal"><small data-i18n="g.balance">Balance</small><span id="g-balance"></span></p>
-            <div class="bankcard__foot"><span class="mono">•••• 4821</span><span id="g-cardstate"></span></div>
-          </div></div>
+          <button class="go" id="g-reset" type="button" hidden></button>
+        </header>
+        <section class="wallet" id="wallet" data-open="false" aria-label="Your cards" data-i18n-attr="aria-label:w.label">
+          <ul class="wallet__cards" id="w-cards"></ul>
+          <div class="wallet__do">
+            <button class="btn btn--solid" id="w-open" type="button" aria-controls="w-cards"></button>
+            <button class="btn btn--line" id="w-off" type="button"></button>
+            <button class="btn btn--line when-dealt" id="w-link" type="button" data-i18n="acc.link">Link an account</button>
+          </div>
+          <p class="wallet__sum" id="w-spent"></p>
         </section>
-        <section class="try" aria-labelledby="try-title">
-          <h2 class="sr-only" id="try-title" data-i18n="g.try">See it work</h2>
-          <div class="tiles" id="g-try" data-depth="13"></div>
-        </section>
-        <section class="panel feed" aria-labelledby="feed-title">
-          <div class="panel__head"><h2 id="feed-title" data-i18n="g.feed">Live activity</h2><span class="readout" id="g-count"></span></div>
-          <ol class="feed__list" id="g-feed"></ol>
-        </section>
-        <div class="aside">
-          <section class="panel trust" aria-labelledby="trust-title">
-            <h2 id="trust-title" data-i18n="g.trust">People you trust</h2>
-            <p class="panel__note" data-i18n="g.trustBody">They can sign in from far away. Anyone else gets stopped.</p>
-            <ul class="trust__list" id="g-trust"></ul>
+        <div class="cols">
+          <section class="panel feed" aria-labelledby="feed-title">
+            <div class="panel__head"><h2 id="feed-title" data-i18n="g.feed">Recent activity</h2><span class="small" id="g-count"></span></div>
+            <ol class="feed__list" id="g-feed"></ol>
+            <p class="sr-only" id="g-said" role="status"></p>
           </section>
-          <p class="fine" data-i18n="g.soon">Nothing here is real money. Your real bank is not connected yet: that is the next step.</p>
+          <section class="panel try" aria-labelledby="try-title">
+            <h2 id="try-title" data-i18n="g.try">See it work</h2>
+            <p class="panel__note" data-i18n="g.tryBody">Pick one and watch what Guardian does.</p>
+            <div class="tiles" id="g-try"></div>
+          </section>
         </div>
+        <p class="demo" data-i18n="g.demo">Practice accounts with pretend money. No real bank is connected yet.</p>
       </div>
+    </section>
+
+    <!-- Accounts: the main card, each linked account, trusted people -->
+    <section class="view" data-view="accounts" hidden>
+      <div class="wrap page" id="acc-list">
+        <h1 tabindex="-1" data-i18n="acc.title">Accounts</h1>
+        <p class="lead" data-i18n="acc.lede">Your Guardian card brings all your accounts together.</p>
+        <ul class="rows" id="acc-rows"></ul>
+        <button class="go" id="acc-link" type="button" data-i18n="acc.link">Link an account</button>
+        <section class="set trust" aria-labelledby="trust-title">
+          <h2 id="trust-title" data-i18n="g.trust">People you trust</h2>
+          <p class="panel__note" data-i18n="g.trustBody">They can sign in from far away. Anyone else gets stopped.</p>
+          <ul class="trust__list" id="g-trust"></ul>
+        </section>
+        <p class="demo" data-i18n="g.demo">Practice accounts with pretend money. No real bank is connected yet.</p>
+      </div>
+      <div class="wrap page" id="acc-one" hidden></div>
     </section>
 
     <!-- Check: paste, or write -->
     <section class="view" data-view="check" aria-labelledby="check-title" hidden>
       <div class="stage stage--check" id="check-stage">
-        <div class="stage__in" id="home" data-depth="7">
+        <div class="stage__in" id="home">
           <h1 id="check-title" tabindex="-1">Is it a scam? Let’s check.</h1>
           <p class="lead" data-i18n="home.lede">Copy the message or link you received. Then tap the big button.</p>
-          <button class="go go--xl" id="paste-btn" type="button"><span class="go__label" data-i18n="home.paste">Paste and check</span><span class="go__ic"><svg aria-hidden="true"><use href="/icons.svg#i-paste"/></svg></span></button>
+          <button class="go go--xl" id="paste-btn" type="button"><svg aria-hidden="true"><use href="/icons.svg#i-paste"/></svg><span data-i18n="home.paste">Paste and check</span></button>
           <p class="notice" id="notice" role="status" hidden></p>
         </div>
         <div class="stage__in busy" id="busy" hidden>
@@ -168,6 +178,7 @@
       <div class="wrap page">
         <h1 tabindex="-1" data-i18n="app.help.title">What happened?</h1>
         <p class="lead" data-i18n="app.help.lede">It can happen to anyone. Tap what fits and follow the steps in order.</p>
+        <a class="btn btn--line" href="#/assistant"><svg aria-hidden="true"><use href="/icons.svg#i-msg"/></svg><span data-i18n="home.ask">Ask a question</span></a>
         <div class="guides" id="guides"></div>
         <div class="sos">
           <h2 data-i18n="sos.title">In danger right now? (Mexico)</h2>
@@ -209,7 +220,7 @@
               <button class="btn btn--line btn--sm" id="set-clear" type="button"><span></span></button>
             </div>
             <div class="set__row">
-              <div class="set__text"><h3 data-i18n="app.set.reset">Reset OPVORA on this device</h3><p data-i18n="app.set.resetBody">Removes your history, language, text size and colors from this browser.</p></div>
+              <div class="set__text"><h3 data-i18n="app.set.reset">Reset OPVORA on this device</h3><p data-i18n="app.set.resetBody">Removes your history, language, text size and colors and card design from this browser.</p></div>
               <button class="btn btn--line btn--sm" id="set-reset" type="button"><span></span></button>
             </div>
           </section>
@@ -218,7 +229,7 @@
             <h2 id="set-about" data-i18n="app.set.about">About this beta</h2>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.version">Version</h3><p data-i18n="app.set.versionBody">Public beta. OPVORA checks what you give it. It is not connected to your phone, PC or accounts yet.</p></div>
-              <span class="beta" data-version>beta · v0.1.0</span>
+              <span class="beta" data-version>Beta 0.1.0</span>
             </div>
             <div class="set__row">
               <div class="set__text"><h3 data-i18n="app.set.engine">How checks are made</h3><p data-i18n="app.set.engineBody">29 rule checks plus Llama 3.3 70B on Cloudflare Workers AI. If the AI is unavailable, the result says it is rule-based.</p></div>
@@ -239,6 +250,8 @@
   </div>
 
   <!-- The Guardian caught something -->
+  <dialog class="sheet" id="link" aria-labelledby="link-title"><div class="sheet__in" id="link-in"></div></dialog>
+
   <dialog class="alert" id="alert" aria-labelledby="alert-title">
     <div class="stage stage--alert" id="alert-stage">
       <svg class="stage__flat" aria-hidden="true"><use href="/icons.svg#i-logo"/></svg>

@@ -1,22 +1,28 @@
-// OPVORA app (beta). The 3D Guardian lives on every main screen: it watches (home), reads (check) and gives the verdict. Routes: #/home, #/check, #/result, #/history[/id], #/assistant, #/help, #/settings.
+// OPVORA app (beta). The 3D Guardian lives on every main screen: it watches (home), reads (check) and gives the verdict. Routes: #/home, #/accounts[/id], #/check, #/result, #/history[/id], #/assistant, #/help, #/settings.
 import { GUIDES, RULES_ES } from './strings.js';
 import { startHome, rise } from './home.js';
 import { startDepth } from './depth.js';
+import { startWallet, DESIGN_KEY } from './wallet.js';
 import { t, getLang, onLang } from '../i18n.js';
 import { $, h, icon, sevLabel, analyze, streamChat, md, initPrefs, EXAMPLES, EX_LABEL } from '../shared.js';
 
 initPrefs();
 
 /* ---------- the 3D Guardian: an extra, never a requirement ---------- */
-let guardian = null, home = null;
-try {
-  const { createGuardian } = await import('./scene.js');
-  await Promise.race([Promise.all(['800 40px "Bricolage Grotesque"', '700 40px "Atkinson Hyperlegible Next"'].map((f) => document.fonts.load(f))), new Promise((ok) => setTimeout(ok, 1500))]); // the 3D cards are drawn with these
-  guardian = createGuardian();
-} catch (err) { console.warn('3D off, using the flat logo:', err.message); }
+let guardian = null, home = null, wallet = null;
+/** Fetched after the app is already usable, so a slow phone never waits for it. */
+async function wakeGuardian() {
+  try {
+    const { createGuardian } = await import('./scene.js');
+    await Promise.race([Promise.all(['800 40px "Bricolage Grotesque"', '700 40px "Atkinson Hyperlegible Next"'].map((f) => document.fonts.load(f))), new Promise((ok) => setTimeout(ok, 1500))]); // the 3D payment slips are drawn with these
+    const g = createGuardian();
+    await g.ready;
+    guardian = g;
+    route();
+  } catch (err) { console.warn('3D off, using the flat logo:', err.message); }
+}
 /** One world behind every screen. app.css says where the Guardian stands on each; the camera glides there. */
 const toWorld = () => { guardian?.attach($('#world')); guardian?.aim(); };
-startDepth({ onScroll: (v) => { guardian?.scroll(v); $('#veil').style.opacity = Math.min(1, v * 1.5).toFixed(2); } });
 const viewEl = (v) => document.querySelector(`[data-view="${v}"]`);
 
 /* ---------- this browser's storage ---------- */
@@ -59,7 +65,7 @@ function confirmButton(btn, labelKey, confirmKey, action) {
 }
 
 /* ---------- router ---------- */
-const VIEWS = ['home', 'check', 'result', 'history', 'assistant', 'help', 'settings'];
+const VIEWS = ['home', 'accounts', 'check', 'result', 'history', 'assistant', 'help', 'settings'];
 let current = null, booted = false, shown = null; // shown: the entry on the verdict screen
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
@@ -70,7 +76,7 @@ function route() {
   hush();
   cancelCheck();
   document.querySelectorAll('[data-view]').forEach((s) => { s.hidden = s.dataset.view !== view; });
-  const tab = view === 'result' || view === 'history' ? 'check' : view;
+  const tab = { result: 'check', history: 'check', assistant: 'help' }[view] || view;
   document.querySelectorAll('[data-route]').forEach((a) => { if (a.dataset.route === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   delete document.body.dataset.tone;
   if (view === 'result') renderVerdict($('#result'), shown);
@@ -78,11 +84,12 @@ function route() {
   if (view === 'history') showHistory(arg);
   if (view === 'settings') paintSettings();
   if (view === 'assistant') growInput();
-  if (view === 'home') home?.shown();
+  if (view === 'home') home?.shown(); else wallet?.close();
+  if (view === 'accounts') wallet?.show(arg);
   if (view === 'check') { rise($('#check-title'), t('home.title')); guardian?.mood('calm'); }
   if (view !== 'home') guardian?.clear();
   document.body.dataset.at = view;
-  if (['history', 'assistant', 'help', 'settings'].includes(view) && !arg) guardian?.mood('calm');
+  if (['accounts', 'history', 'assistant', 'help', 'settings'].includes(view) && !arg) guardian?.mood('calm');
   toWorld();
   document.title = `${t(`app.title.${view}`)} · OPVORA`;
   if (changed && booted) {
@@ -104,7 +111,7 @@ function tell(key) { noticeKey = key; notice.hidden = !key; notice.textContent =
 function paintInput() {
   const text = input.value.trim();
   btn.hidden = !text;
-  $('#check-readout').textContent = `${text ? t(looksLikeLink(text) ? 'scan.link' : 'scan.message').toLowerCase() : t('home.ready')} · ${text.length}/4000`;
+  $('#check-readout').textContent = text ? `${t(looksLikeLink(text) ? 'scan.link' : 'scan.message')}, ${text.length}/4000` : '';
   input.style.height = '';
   if (input.value && input.offsetParent) input.style.height = `${Math.min(input.scrollHeight + 4, 260)}px`; // measuring a hidden box gives 0
 }
@@ -230,15 +237,15 @@ function renderVerdict(root, entry, { saved = false } = {}) {
 
   root.replaceChildren(
     h('div', { class: 'stage stage--result' },
-      h('div', { class: 'stage__in', 'data-depth': '7' },
+      h('div', { class: 'stage__in' },
         saved && h('a', { class: 'back', href: '#/history' }, icon('i-back'), t('app.back')),
-        h('p', { class: 'sealtag' }, h('span', { class: 'sealtag__dot' }, icon(TONE_ICON[tone])), h('span', {}, `${sevLabel(r.severity)} · ${r.risk_score}/100`), entry.example && h('span', { class: 'sealtag__ex' }, t('v.example'))),
+        h('p', { class: 'sealtag' }, h('span', { class: 'sealtag__dot' }, icon(TONE_ICON[tone])), h('span', {}, `${t('full.risk')}: ${sevLabel(r.severity).toLowerCase()}, ${r.risk_score}/100`), entry.example && h('span', { class: 'sealtag__ex' }, t('v.example'))),
         h1,
         h('p', { class: 'lead' }, summary))),
     h('div', { class: 'panel after' },
       h('div', {}, h('h2', {}, t(tone === 'safe' ? 'v.nowSafe' : 'v.now')), h('ol', { class: 'steps' }, top.map((s) => h('li', {}, s)))),
       h('div', { class: 'after__side' },
-        h('a', { class: 'go', href: '#/check' }, h('span', { class: 'go__label' }, t('v.another')), h('span', { class: 'go__ic' }, icon('i-paste'))),
+        h('a', { class: 'go', href: '#/check' }, t('v.another')),
         listen, share,
         h('button', { class: 'btn btn--line', type: 'button', onclick: () => askAbout(ask) }, icon('i-msg'), h('span', {}, t('v.ask')))),
       tone === 'danger' && isThreat(r) && h('div', { class: 'call' }, h('p', {}, t('v.call')), h('a', { href: 'tel:911' }, icon('i-phone'), '911'), h('a', { href: 'tel:088' }, icon('i-phone'), '088')),
@@ -324,7 +331,7 @@ function showHistory(id) {
     const tone = toneOf(e.r);
     return h('li', {}, h('a', { class: 'hrow', href: `#/history/${e.id}`, 'data-tone': tone },
       h('span', { class: 'hrow__dot' }, icon(TONE_ICON[tone])),
-      h('span', { class: 'hrow__main' }, h('b', {}, t(`v.${tone}`)), h('span', {}, `${when(e.at)} · ${e.content}`)),
+      h('span', { class: 'hrow__main' }, h('b', {}, t(`v.${tone}`)), h('span', {}, `${when(e.at)}. ${e.content}`)),
       icon('i-chevron')));
   }));
 }
@@ -411,7 +418,7 @@ const paintNote = () => { $('#check-note').textContent = t(keepHistory() ? 'home
 keepBox.addEventListener('change', () => { store.set(KEYS.keep, keepBox.checked); paintNote(); paintSettings(); });
 confirmButton($('#set-clear'), 'app.set.clearBtn', 'app.set.confirm', clearHistory);
 confirmButton($('#set-reset'), 'app.set.resetBtn', 'app.set.confirm', () => {
-  for (const k of [...Object.values(KEYS), 'opvora-welcomed', 'opvora-theme', 'opvora-lang', 'opvora-text']) try { localStorage.removeItem(k); } catch { /* storage blocked */ }
+  for (const k of [...Object.values(KEYS), 'opvora-welcomed', 'opvora-theme', 'opvora-lang', 'opvora-text', DESIGN_KEY]) try { localStorage.removeItem(k); } catch { /* storage blocked */ }
   location.replace('/app/#/home');
   location.reload();
 });
@@ -427,7 +434,9 @@ document.querySelectorAll('[data-size-set]').forEach((b) => b.addEventListener('
 }));
 
 /* ---------- language, start ---------- */
-home = startHome({ guardian, isHome: () => !viewEl('home').hidden && !$('#alert').open, attachHome: toWorld });
+wallet = startWallet({ go, onDeal: toWorld });
+startDepth({ card: wallet.mainCard, onScroll: (v) => { guardian?.scroll(v); $('#veil').style.opacity = Math.min(1, v * 1.5).toFixed(2); } });
+home = startHome({ guardian: () => guardian, isHome: () => !viewEl('home').hidden && !$('#alert').open, attachHome: toWorld });
 onLang(() => { renderExamples(); paintNote(); tell(noticeKey); if (!convo.length) resetChat(); renderGuides(); route(); });
 renderExamples();
 paintNote();
@@ -441,3 +450,4 @@ booted = true;
 let handoff = null;
 try { handoff = sessionStorage.getItem('opvora-handoff'); sessionStorage.removeItem('opvora-handoff'); } catch { /* storage blocked */ }
 if (handoff) take(handoff);
+requestAnimationFrame(() => setTimeout(wakeGuardian, 60)); // after the first picture is on screen

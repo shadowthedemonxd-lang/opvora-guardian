@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assess, understand } from '../public/app/guard.js';
+import { assess, understand, refusedBy } from '../public/app/guard.js';
+import { totals, BANKS } from '../public/app/accounts.js';
 
 const habits = { usual: 420, merchants: ['market', 'bus'], devices: ['my phone'], trusted: [{ name: 'Sofía', city: 'Madrid' }] };
 const pay = (o) => ({ type: 'payment', amount: 300, merchant: 'market', hour: 13, km: 2, recent: 0, ...o });
@@ -39,4 +40,22 @@ test('answers in plain words are understood, denials never unlock', () => {
   assert.equal(understand("I didn't buy that"), null);
   assert.equal(understand('no compré eso'), null);
   assert.equal(understand('hello'), null);
+});
+test('the rules on a card are absolute, and only the rule that applies stops a payment', () => {
+  const open = { frozen: false, online: true, abroad: true, cap: null };
+  assert.equal(refusedBy(pay({ online: true, km: 9000 }), open), null);
+  assert.equal(refusedBy(pay(), { ...open, frozen: true }), 'frozen');
+  assert.equal(refusedBy(pay({ online: true }), { ...open, online: false }), 'online');
+  assert.equal(refusedBy(pay(), { ...open, online: false }), null);
+  assert.equal(refusedBy(pay({ km: 9000 }), { ...open, abroad: false }), 'abroad');
+  assert.equal(refusedBy(pay({ km: 9000 }), { ...open, abroad: false }, { why: 'travel', until: 10 }, 5), null);
+  assert.equal(refusedBy(pay({ amount: 1000 }), { ...open, cap: 1000 }), null);
+  assert.equal(refusedBy(pay({ amount: 1001 }), { ...open, cap: 1000 }), 'cap');
+  assert.equal(refusedBy(login(), { ...open, frozen: true }), null);
+});
+test('the main card adds up money you have, never money you owe', () => {
+  const spent = { food: 10, home: 0, move: 5, shop: 0 };
+  assert.deepEqual(totals([{ kind: 'debit', balance: 100, spent }, { kind: 'credit', balance: 70, spent }]), { have: 100, owe: 70, spent: 30 });
+  assert.deepEqual(totals([]), { have: 0, owe: 0, spent: 0 });
+  assert.ok(Object.values(BANKS).every((b) => b.name && b.tint));
 });

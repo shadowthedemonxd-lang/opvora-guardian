@@ -1,6 +1,8 @@
 // The Guardian in 3D: OPVORA's shield, broken ring and core, built as a real object that does the work on screen.
 // Movements fly in as small cards, pass in front of the ring to be checked, and drop into the activity list below.
-// One canvas for the whole app: it moves into whichever .stage is on screen. CSS places it with --gx, --gy (centre) and --gs (height).
+// One canvas for the whole app. CSS places the shield with --gx, --gy (centre) and --gs (height).
+// Drawn straight to the screen at full sharpness: no post-processing passes, the glow is painted into two textures instead.
+// That is what keeps it crisp and light enough for phones.
 import * as T from '/vendor/three.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,13 +68,22 @@ function glowTexture() {
   return new T.CanvasTexture(c);
 }
 
+/** Light spilling from a glowing line, painted once: many soft strokes on top of each other. 1 unit of the scene = 102.4 px. */
+function bleed(draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d'); x.translate(256, 256); x.scale(102.4, -102.4); x.lineJoin = 'round'; x.strokeStyle = '#fff';
+  for (let i = 0; i < 26; i++) { x.globalAlpha = 0.012 + i * 0.0012; x.lineWidth = 1.15 * (1 - i / 26) ** 1.5 + 0.03; x.beginPath(); draw(x); x.stroke(); }
+  return new T.CanvasTexture(c);
+}
+
 export function createGuardian() {
   const canvas = document.createElement('canvas');
   canvas.className = 'gl'; canvas.setAttribute('aria-hidden', 'true');
-  const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); // throws without WebGL; the caller keeps the flat logo
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); // throws without WebGL; the caller keeps the flat logo
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.toneMappingExposure = 1.15;
   const small = matchMedia('(max-width: 900px)').matches;
+  const Metal = small ? T.MeshStandardMaterial : T.MeshPhysicalMaterial, coat = (o) => (small ? {} : o); // phones skip the second, clear layer of varnish
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 80);
   scene.background = new T.Color('#0a110d');
   scene.fog = new T.Fog('#0a110d', 11, 27);
@@ -80,19 +91,21 @@ export function createGuardian() {
 
   const tone = new T.Color(MOODS.calm.c), glowTex = glowTexture();
   const lit = (power) => { const m = new T.MeshStandardMaterial({ color: '#3a4214', roughness: 0.3, emissive: tone, emissiveIntensity: power }); m.emissive = tone; m.userData.power = power; return m; };
-  const metal = new T.MeshPhysicalMaterial({ color: '#4b6154', metalness: 1, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.18 });
-  const darkMetal = new T.MeshPhysicalMaterial({ color: '#2a3a31', metalness: 1, roughness: 0.34, clearcoat: 0.6 });
+  const metal = new Metal({ color: '#4b6154', metalness: 1, roughness: 0.24, ...coat({ clearcoat: 1, clearcoatRoughness: 0.18 }) });
+  const darkMetal = new Metal({ color: '#2a3a31', metalness: 1, roughness: 0.34, ...coat({ clearcoat: 0.6 }) });
 
   /* ---------- the object ---------- */
   const root = new T.Group(); scene.add(root);
   const body = new T.Group(); root.add(body);
   const frame = new T.Mesh(shell(1, 0.84, 0.34, 0.07), metal);
-  const glass = new T.Mesh(new T.ExtrudeGeometry(shieldShape(0.85), { depth: 0.05, bevelEnabled: false, curveSegments: 40 }), new T.MeshPhysicalMaterial({
-    color: '#1c3527', metalness: 0.15, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.7, iridescenceIOR: 1.6, transparent: true, opacity: 0.62 }));
+  const glass = new T.Mesh(new T.ExtrudeGeometry(shieldShape(0.85), { depth: 0.05, bevelEnabled: false, curveSegments: 40 }), new Metal({
+    color: '#1c3527', metalness: 0.15, roughness: 0.08, ...coat({ clearcoat: 1, clearcoatRoughness: 0.04 }), transparent: true, opacity: 0.62 }));
   glass.position.z = -0.08;
   const seamMat = lit(2.4), seam = new T.Mesh(shell(0.845, 0.822, 0.05, 0), seamMat);
   seam.position.z = 0.17;
   body.add(frame, glass, seam);
+  const spill = (tex, z, on) => { const m = new T.Mesh(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({ map: tex, color: tone, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })); m.material.color = tone; m.position.z = z; on.add(m); return m.material; };
+  const seamGlow = spill(bleed((x) => { shieldShape(0.833).getPoints(40).forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); }), 0.24, body);
   const shells = [1.17, 1.36].map((k, i) => {
     const g = new T.Group(), rimMat = lit(0.5 - i * 0.22);
     const rim = new T.Mesh(shell(k * 0.985, k * 0.972, 0.05, 0), rimMat); rim.position.z = 0.09;
@@ -111,6 +124,7 @@ export function createGuardian() {
   const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: tone, blending: T.AdditiveBlending, transparent: true, opacity: 0.5, depthWrite: false }));
   glow.material.color = tone; glow.scale.setScalar(4.6); glow.position.z = -0.5;
   eye.add(spinner, core, socket, glow);
+  const ringGlow = spill(bleed((x) => x.arc(0, 0, 0.74, 0, TAU)), -0.1, eye);
 
   /* orbits: two tilted rings with a bright bead each, and a dial of ticks */
   const orbits = [[2.75, 0.018, 1.12, 0.25], [3.2, 0.012, 1.34, -0.42]].map(([r, w, rx, ry], i) => {
@@ -127,17 +141,18 @@ export function createGuardian() {
   dial.position.z = -0.75; root.add(dial);
 
   /* the old dotted paper, as a living floor */
+  let floor, dust;
   const uni = { t: { value: 0 }, amp: { value: 0.16 }, hit: { value: 9 }, c: { value: tone }, px: { value: 1 } };
   { const pts = []; for (let x = -15; x <= 15; x += small ? 0.46 : 0.34) for (let z = -13; z <= 7; z += small ? 0.46 : 0.34) pts.push(x, 0, z);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
-    const floor = new T.Points(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    floor = new T.Points(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       vertexShader: `uniform float t,amp,hit,px; varying float v,w; void main(){ vec3 p=position; float d=length(p.xz); float s=sin(d*1.25-t*1.7)*amp+sin(p.x*.6+t*.7)*amp*.6; float k=exp(-pow((d-hit*7.)*.9,2.)); p.y+=s+k*.55; v=smoothstep(15.,2.,d); w=clamp(s*1.6+.35,0.,1.)*.55+k; vec4 m=modelViewMatrix*vec4(p,1.); gl_PointSize=px*(20.+k*22.)/-m.z; gl_Position=projectionMatrix*m; }`,
-      fragmentShader: `uniform vec3 c; varying float v,w; void main(){ float r=length(gl_PointCoord-.5); if(r>.5) discard; gl_FragColor=vec4(mix(vec3(.3,.42,.35),c,clamp(w,0.,1.)),v*(.25+w*.75)*smoothstep(.5,.3,r)); }` }));
+      fragmentShader: `uniform vec3 c; varying float v,w; void main(){ float r=length(gl_PointCoord-.5); if(r>.5) discard; gl_FragColor=vec4(mix(vec3(.3,.42,.35),c,clamp(w,0.,1.)),v*(.25+w*.75)*smoothstep(.5,.3,r));\n#include <colorspace_fragment>\n}` }));
     floor.position.y = -2.75; scene.add(floor); }
   { const n = small ? 90 : 170, pts = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pts[i * 3] = (Math.random() - 0.5) * 20; pts[i * 3 + 1] = Math.random() * 9 - 3; pts[i * 3 + 2] = Math.random() * -9 + 3; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pts, 3));
-    const dust = new T.Points(g, new T.PointsMaterial({ size: 0.05, map: glowTex, color: '#cfe0c4', transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }));
-    dust.name = 'dust'; scene.add(dust); }
+    dust = new T.Points(g, new T.PointsMaterial({ size: 0.05, map: glowTex, color: '#cfe0c4', transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }));
+    scene.add(dust); }
 
   const key = new T.DirectionalLight('#f3f8e8', 1.6); key.position.set(-3, 6, 6);
   const rim = new T.PointLight(tone, 26, 14); rim.color = tone; rim.position.set(0, 0.3, 2.6);
@@ -168,24 +183,22 @@ export function createGuardian() {
   }
 
   /* ---------- mood, camera ---------- */
-  let mood = MOODS.calm, now = { ...mood }, target = new T.Color(mood.c), drift = 0, drifted = 0, quality = 1, place = null, want = { x: 0.5, y: 0.5, s: 0.6 }, size = [1, 1];
+  let mood = MOODS.calm, now = { ...mood }, target = new T.Color(mood.c), drift = 0, drifted = 0, level = 0, place = null, want = { x: 0.5, y: 0.5, s: 0.6 }, size = [1, 1];
   let host = null, onScreen = true, shake = 0, flash = 0, held = null, lock = 0;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
 
-  const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }));
-  const bloom = new T.UnrealBloomPass(new T.Vector2(4, 4), 0.3, 0.62, 0.9);
-  composer.addPass(new T.RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new T.OutputPass());
+  /* Three levels. A device that struggles loses scenery first, and never drops below 1.5 pixels per point. */
+  const SHARP = [2, 1.75, 1.5];
+  function setLevel(n) { level = n; floor.visible = n < 2; dust.visible = n < 1; fit(); }
 
   function fit() {
     if (!host) return;
     const w = host.clientWidth, hgt = host.clientHeight;
     if (!w || !hgt) return;
-    const dprMax = (small ? 1.75 : 1.4) * quality;
     aim(); if (!place) place = { ...want };
-    const dpr = Math.min(devicePixelRatio || 1, dprMax);
+    const dpr = Math.min(devicePixelRatio || 1, SHARP[level]);
     renderer.setPixelRatio(dpr); renderer.setSize(w, hgt, false);
-    composer.setPixelRatio(dpr); composer.setSize(w, hgt);
     uni.px.value = dpr;
     camera.aspect = w / hgt; size = [w, hgt]; frameIt();
     if (still.matches) settle();
@@ -231,7 +244,7 @@ export function createGuardian() {
     core.position.set(pointer.sx * 0.1, -pointer.sy * 0.08, 0.05); // the eye follows the finger
     core.scale.setScalar(0.92 + beat * 0.16 + flash * 0.25);
     coreMat.emissiveIntensity = 1.15 + beat * 0.55 + flash * 1.6; ringMat.emissiveIntensity = 0.78 + flash * 0.9; seamMat.emissiveIntensity = 0.85 + beat * 0.4 + flash * 1.1;
-    glow.material.opacity = 0.1 + beat * 0.06 + flash * 0.22;
+    glow.material.opacity = 0.1 + beat * 0.06 + flash * 0.22; seamGlow.opacity = 0.42 + beat * 0.12 + flash * 0.4; ringGlow.opacity = 0.4 + flash * 0.4;
     rim.intensity = 3.5 + beat * 2 + flash * 14;
     orbits.forEach((o, i) => { o.userData.spin.rotation.z += o.userData.v * dt * (1 + now.spin * 0.35) * (1 - lock * 0.9); o.rotation.x += ((i ? 1.34 : 1.12) * (1 - lock) + lock * (i ? 0.5 : 2.6) - o.rotation.x) * k; });
     metal.color.copy(STEEL).lerp(tone, 0.12 + lock * 0.3); darkMetal.color.copy(DEEP).lerp(tone, 0.08 + lock * 0.22); // the metal takes a little of the mood
@@ -239,7 +252,7 @@ export function createGuardian() {
     for (let i = 0; i < TICKS; i++) { const wave = Math.max(0, Math.sin((i / TICKS) * TAU * 2 - time * (1 + now.spin * 1.3))) ** 6; dial.setColorAt(i, C.set('#3c5246').lerp(tone, Math.min(1, wave + flash + lock))); }
     dial.instanceColor.needsUpdate = true;
     uni.t.value = time; uni.amp.value = now.wave; uni.hit.value += dt * 0.55;
-    scene.getObjectByName('dust').rotation.y = time * 0.012;
+    dust.rotation.y = time * 0.012;
 
     for (const m of [...cards]) {
       const stop = m === held ? 0.5 : 2;
@@ -262,24 +275,40 @@ export function createGuardian() {
     camera.lookAt(0, 0.05, 0);
   }
   /** Reduced motion: jump to the finished pose and draw one frame. */
-  function settle() { for (let i = 0; i < 60; i++) step(1 / 20); shake = flash = 0; step(0); composer.render(); }
+  function settle() { for (let i = 0; i < 60; i++) step(1 / 20); shake = flash = 0; step(0); renderer.render(scene, camera); }
 
-  let last = 0, slow = 0;
+  // Speed is judged over whole seconds of real frames. A covered or just-woken tab runs slowly on its own, so those seconds don't count.
+  // Phones saving battery cap every page at 30 frames: if drawing less doesn't help, the cap is not ours, so the scenery comes back for good.
+  let last = 0, sum = 0, count = 0, bad = 0, skip = false, before = 0, capped = false, good = 0, retries = 0;
+  function judge(gap) {
+    if (capped || gap > 120) { sum = count = 0; return; }
+    sum += gap; count++;
+    if (sum < 1500) return;
+    const average = sum / count; sum = count = 0;
+    if (before && average > before * 0.88 && average < 40) { capped = true; setLevel(0); return; }
+    before = 0; bad = average > 22 ? bad + 1 : 0; good = average < 18.5 ? good + 1 : 0;
+    if (level && good >= 4 && retries < 3) { good = 0; retries++; setLevel(level - 1); return; } // it was a passing hiccup: give the detail back
+    if (bad >= 2 && level < 2) { bad = 1; before = average; setLevel(level + 1); }
+  }
   renderer.setAnimationLoop((ms) => {
-    const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
-    if (still.matches || !host || !onScreen || document.hidden || !canvas.width) return;
-    step(dt); composer.render();
-    // a device that can't keep up gets fewer pixels, twice at most, instead of a stutter
-    slow = dt > 0.021 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 50 && quality > 0.5) { quality *= 0.72; slow = 0; fit(); }
+    if (still.matches || !host || !onScreen || document.hidden || !canvas.width) { last = ms; sum = count = 0; return; }
+    if (drifted > 0.9 && (skip = !skip)) return; // scrolled away behind the page: every other frame is plenty
+    const gap = ms - last; last = ms;
+    if (drifted <= 0.9) judge(gap);
+    step(Math.min(0.05, gap / 1000)); renderer.render(scene, camera);
   });
 
   // the graphics chip can take the context away: show the flat logo until it comes back
   canvas.addEventListener('webglcontextlost', () => host?.classList.remove('has-gl'));
   canvas.addEventListener('webglcontextrestored', () => host?.classList.add('has-gl'));
 
+  if (navigator.deviceMemory <= 2 || navigator.connection?.saveData) level = 1;
+  floor.visible = level < 2; dust.visible = level < 1;
+  const warm = card({ title: '', value: '' }); // its shaders are prepared now, not when the first payment flies in
+  const ready = renderer.compileAsync(scene, camera).catch(() => {}).then(() => warm.drop());
+
   return {
-    canvas,
+    canvas, ready,
     /** Leaving the bank screen: its cards don't follow. */
     clear() { held = null; cards.slice().forEach((c) => c.drop()); },
     attach(el) {

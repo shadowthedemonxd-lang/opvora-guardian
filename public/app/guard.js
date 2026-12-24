@@ -40,6 +40,20 @@ export function assess(event, habits, pass = null, now = Date.now()) {
   return { score, reasons, hold: score >= HOLD_AT };
 }
 
+/**
+ * The person's own rules for one card, checked before anything else. Nothing to judge: the answer is simply no.
+ * controls: { frozen, online, abroad, cap } where cap is the most one payment may cost (null = no limit)
+ * Returns null when the payment may go on, or which rule stopped it.
+ */
+export function refusedBy(event, controls, pass = null, now = Date.now()) {
+  if (event.type === 'login') return null;
+  if (controls.frozen) return 'frozen';
+  if (event.online && !controls.online) return 'online';
+  if (event.km >= 300 && !controls.abroad && !(pass?.why === 'travel' && pass.until > now)) return 'abroad';
+  if (controls.cap != null && event.amount > controls.cap) return 'cap';
+  return null;
+}
+
 /** Understands a short answer such as "I'm just buying many things right now". Returns 'shopping', 'travel', 'family' or null. */
 export function understand(text) {
   const s = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

@@ -74,3 +74,7 @@ test('rule fallback never calls an unchecked item safe', () => {
   const r = ruleFallback(preScan('message', 'hello there'), 'test');
   assert.equal(r.verdict, 'unverified');
 });
+
+test('loose punctuation the model puts before a step is removed', () => {
+  assert.deepEqual(sanitize({ severity: 'high', risk_score: 90, summary: 'x', actions: [':Llama a tu banco', '- Stop', '911 now', ':'] }).actions, ['Llama a tu banco', 'Stop', '911 now']);
+});
